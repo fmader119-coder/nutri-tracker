@@ -1,19 +1,19 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-
 import { dayPlanQuery, rowToDayPlan } from '@/data/day-plans';
 import { entriesForDateQuery } from '@/data/diary';
 import { profilesQuery, rowToProfile } from '@/data/profiles';
 import { parseSettings, settingsQuery } from '@/data/settings';
 import { latestWeightQuery } from '@/data/weights';
 import { db } from '@/db/client';
+import { useLiveQuery } from '@/db/live';
+import { bodyWeights, dayPlans, diaryEntries, goalProfiles, settings as settingsTable } from '@/db/schema';
 import type { DateKey } from '@/domain/dates';
 import { resolveDayTargets, sortProfiles } from '@/domain/day-plan';
 import { summarizeDay } from '@/domain/diary';
 
 /** Reaktive Profile + Einstellungen (Wochenplan, Standardprofil). */
 export function useProfiles() {
-  const { data: profileRows } = useLiveQuery(profilesQuery(db));
-  const { data: settingRows } = useLiveQuery(settingsQuery(db));
+  const profileRows = useLiveQuery(() => profilesQuery(db).all(), [goalProfiles]);
+  const settingRows = useLiveQuery(() => settingsQuery(db).all(), [settingsTable]);
   const all = profileRows.map(rowToProfile);
   return {
     all,
@@ -23,18 +23,17 @@ export function useProfiles() {
 }
 
 export function useBodyWeight(date: DateKey): number | undefined {
-  const { data } = useLiveQuery(latestWeightQuery(db, date), [date]);
-  return data[0]?.weightKg;
+  return useLiveQuery(() => latestWeightQuery(db, date).get(), [bodyWeights])?.weightKg;
 }
 
 /** Alles, was die Tagebuch-Ansicht für einen Tag braucht – aktualisiert sich bei jeder DB-Änderung. */
 export function useDay(date: DateKey) {
   const { all, active, settings } = useProfiles();
-  const { data: planRows } = useLiveQuery(dayPlanQuery(db, date), [date]);
-  const { data: entries } = useLiveQuery(entriesForDateQuery(db, date), [date]);
+  const planRow = useLiveQuery(() => dayPlanQuery(db, date).get(), [dayPlans]);
+  const entries = useLiveQuery(() => entriesForDateQuery(db, date).all(), [diaryEntries]);
   const bodyWeightKg = useBodyWeight(date);
 
-  const dayPlan = rowToDayPlan(planRows[0]);
+  const dayPlan = rowToDayPlan(planRow);
   const day = resolveDayTargets({
     date,
     dayPlan,

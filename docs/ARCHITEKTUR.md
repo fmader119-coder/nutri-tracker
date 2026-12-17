@@ -25,7 +25,8 @@
 | Ebene | Wahl | Begründung |
 |---|---|---|
 | App | **Expo SDK 58**, React Native 0.88, TypeScript, Expo Router | iOS/Android/Web aus einer Codebasis, iOS-Builds über EAS ohne eigenen Mac, OTA-Updates |
-| Lokale DB | **expo-sqlite + Drizzle ORM** | Typisiertes Schema, generierte Migrationen, `useLiveQuery` (UI aktualisiert sich bei DB-Änderungen); FTS5 für die Volltextsuche ist in expo-sqlite standardmäßig aktiv |
+| Lokale DB | **expo-sqlite + Drizzle ORM** (iOS/Android), **sql.js + IndexedDB** (Web) | Typisiertes Schema, generierte Migrationen, gleiche Drizzle-API auf allen Plattformen; eigener `useLiveQuery`-Hook aktualisiert die UI bei Schreibzugriffen. Im Web wird die SQLite-Datei in IndexedDB gespeichert – ohne SharedArrayBuffer/Sonder-Header, daher auch in Safari auf dem iPhone |
+| Web-App | **PWA**: Manifest, Service Worker (Precache aller Build-Dateien), GitHub Pages per GitHub Actions | Installierbar über „Zum Home-Bildschirm“, vollständig offline nutzbar |
 | Barcode | **expo-camera** | EAN-13/EAN-8/UPC-A/UPC-E, in Expo Go enthalten |
 | Cloud (optional) | **Supabase** (Postgres, Auth, Row-Level-Security, Edge Functions) | Gleiche Sprache (TS) für Server-Logik; Postgres erlaubt eigene Sync-RPCs |
 | Produktdaten-Backend | Eigener kleiner Food-Service (Edge Function oder Container) + Suchindex (Postgres-FTS oder Meilisearch) | OFF-API ist für Massenabfragen nicht gedacht (siehe §6) |
@@ -45,7 +46,8 @@
 │  Domäne  (src/domain)  – pures TypeScript: Ziele, Tagesprofile, Portionen,          │
 │           Barcode, OFF-Mapping, IDs. Keine DB-/RN-Abhängigkeit → voll testbar       │
 │    ▼                                                                               │
-│  SQLite (expo-sqlite + Drizzle)  – Quelle der Wahrheit, Migrationen in /drizzle     │
+│  SQLite + Drizzle – Quelle der Wahrheit, Migrationen in /drizzle                    │
+│    iOS/Android: expo-sqlite (client.ts) · Web: sql.js + IndexedDB (client.web.ts)    │
 │  Sync-Engine  (Schritt 5)  – dirty-Flag als Outbox, Pull per Server-Revision        │
 └───────────────┬───────────────────────────────────────────────┬────────────────────┘
                 │ HTTPS (nur mit Konto)                           │ HTTPS (bei Suche/Scan)
@@ -195,9 +197,10 @@ Screenshots aus Schritt 1 (Web-Build, 390 × 844): siehe `docs/screenshots/`.
 | Bereich | Dateien |
 |---|---|
 | Domäne | `src/domain/nutrients.ts`, `goals.ts`, `day-plan.ts`, `diary.ts`, `barcode.ts`, `openfoodfacts.ts`, `dates.ts`, `ids.ts` |
-| DB | `src/db/schema.ts`, `src/db/client.ts`, `drizzle/0000_init.sql` |
+| DB | `src/db/schema.ts`, `src/db/client.ts` (nativ), `src/db/client.web.ts` + `web-persistence.ts` (Web), `src/db/live.ts` + `changes.ts` (reaktive Abfragen), `drizzle/0000_init.sql` |
+| Web-App | `scripts/pwa.mjs` (Manifest, Service Worker, iOS-Meta-Tags), `public/icons/`, `.github/workflows/deploy-web.yml` |
 | Repositories | `src/data/profiles.ts`, `day-plans.ts`, `diary.ts`, `foods.ts`, `settings.ts`, `weights.ts`, `seed.ts` |
 | UI | `src/app/(tabs)/index.tsx` (Tagebuch), `(tabs)/profiles.tsx`, `day-profile.tsx`, `add-entry.tsx`, `profile/[id].tsx` |
-| Tests | `tests/*.test.ts` – 31 Tests (Zielberechnung, Profil-Auflösung, Snapshots, Barcode inkl. UPC-E, OFF-Mapping, Repositories gegen echte SQLite-Migration) |
+| Tests | `tests/*.test.ts` – 33 Tests (Änderungsverfolgung, Zielberechnung, Profil-Auflösung, Snapshots, Barcode inkl. UPC-E, OFF-Mapping, Repositories gegen echte SQLite-Migration) |
 
 Barcode-Normalisierung, OFF-Mapping und Produkt-Cache (`upsertOffFood`, `findFoodByBarcode`, `addFoodEntry`) sind bereits implementiert und getestet; in Schritt 2 kommen Kamera-Screen, Netzwerkzugriff und Such-UI dazu.

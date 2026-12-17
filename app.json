@@ -21,18 +21,16 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./public/icons/icon-192.png",
+      "name": "NutriTrack",
+      "shortName": "NutriTrack",
+      "lang": "de",
+      "themeColor": "#0D9488",
+      "backgroundColor": "#ffffff",
+      "description": "Ernährungs- und Kalorien-Tracker mit Tagesprofilen"
     },
     "plugins": [
-      [
-        "expo-router",
-        {
-          "headers": {
-            "Cross-Origin-Embedder-Policy": "credentialless",
-            "Cross-Origin-Opener-Policy": "same-origin"
-          }
-        }
-      ],
+      "expo-router",
       [
         "expo-splash-screen",
         {

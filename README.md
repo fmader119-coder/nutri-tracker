@@ -32,18 +32,26 @@ npx expo start      # App in Expo Go / Simulator / Gerät öffnen
 Schemaänderung: `src/db/schema.ts` anpassen, dann `npm run db:generate` – die Migration wird beim nächsten
 App-Start automatisch angewendet.
 
-### Web
+### Web-App (PWA)
 
-expo-sqlite braucht im Browser `SharedArrayBuffer` und damit die Header
-`Cross-Origin-Embedder-Policy: credentialless` und `Cross-Origin-Opener-Policy: same-origin`.
-`metro.config.js` setzt sie für Metro-Anfragen, der Dev-Server liefert die HTML-Seite in SDK 58 aber ohne sie aus.
-Zum Testen im Browser daher statisch exportieren und mit diesen Headern ausliefern:
+Die App läuft auch als installierbare Web-App: im Handy-Browser öffnen, „Zum Home-Bildschirm“ wählen,
+danach startet sie wie eine normale App – auch offline. Die Daten liegen im Browser des Geräts
+(SQLite als WebAssembly, gespeichert in IndexedDB).
 
 ```bash
-npx expo export -p web   # Ausgabe in dist/, von einem Server mit den beiden Headern ausliefern
+npm run build:web                                   # Ausgabe in dist/
+EXPO_BASE_URL=/nutri-tracker npm run build:web      # für einen Unterpfad, z. B. GitHub Pages
 ```
 
-Für EAS Hosting sind die Header bereits im `expo-router`-Plugin in `app.json` hinterlegt.
+**Veröffentlichen über GitHub Pages:** Der Workflow `.github/workflows/deploy-web.yml` baut und veröffentlicht
+die App bei jedem Push auf `main`. Einmalig im Repository unter *Settings → Pages → Source* „GitHub Actions“
+wählen. Adresse danach: `https://<github-name>.github.io/nutri-tracker/`.
+GitHub Pages ist für private Repositories nur mit einem kostenpflichtigen GitHub-Plan verfügbar.
+
+**Hinweise:**
+- Daten bleiben auf dem jeweiligen Gerät bzw. Browser (Cloud-Sync folgt in Schritt 5).
+- Auf dem iPhone die App über *Teilen → Zum Home-Bildschirm* installieren: Safari kann Daten von Websites,
+  die länger nicht besucht wurden, sonst automatisch löschen.
 
 ## Datenquellen & Lizenzen (ab Schritt 2)
 

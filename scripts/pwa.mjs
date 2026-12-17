@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/**
+ * Macht aus dem Web-Export (`expo export -p web`) eine installierbare PWA:
+ *  - manifest.webmanifest (Name, Icons, Standalone-Modus)
+ *  - sw.js: Service Worker, der alle Dateien des Builds vorab cacht → offline nutzbar
+ *  - Meta-Tags für „Zum Home-Bildschirm“ (iOS/Android) + Service-Worker-Registrierung in index.html
+ *  - 404.html (Kopie von index.html), damit Direktaufrufe von Unterseiten auf GitHub Pages funktionieren
+ *
+ * Aufruf: EXPO_BASE_URL=/nutri-tracker node scripts/pwa.mjs dist
+ */
+import { createHash } from 'node:crypto';
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+const dist = process.argv[2] ?? 'dist';
+const base = (process.env.EXPO_BASE_URL ?? '').replace(/\/+$/, '');
+const scope = `${base}/`;
+const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+const name = app.web?.name ?? app.name;
+const themeColor = app.web?.themeColor ?? '#0D9488';
+const backgroundColor = app.web?.backgroundColor ?? '#ffffff';
+
+const GENERATED = new Set(['sw.js', '404.html', 'metadata.json', '.nojekyll']);
+
+function listFiles(dir) {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = join(dir, entry);
+    return statSync(full).isDirectory() ? listFiles(full) : [relative(dist, full).split(sep).join('/')];
+  });
+}
+
+// 1. Manifest
+const manifest = {
+  name,
+  short_name: app.web?.shortName ?? name,
+  description: app.web?.description,
+  lang: app.web?.lang ?? 'de',
+  start_url: scope,
+  scope,
+  display: 'standalone',
+  orientation: 'portrait',
+  theme_color: themeColor,
+  background_color: backgroundColor,
+  icons: [
+    { src: `${base}/icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: `${base}/icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: `${base}/icons/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+};
+writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
+
+// 2. index.html ergänzen
+const head = [
+  `<link rel="manifest" href="${base}/manifest.webmanifest">`,
+  `<link rel="apple-touch-icon" href="${base}/icons/apple-touch-icon.png">`,
+  `<meta name="mobile-web-app-capable" content="yes">`,
+  `<meta name="apple-mobile-web-app-capable" content="yes">`,
+  `<meta name="apple-mobile-web-app-title" content="${name}">`,
+  `<meta name="apple-mobile-web-app-status-bar-style" content="default">`,
+  `<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('${base}/sw.js',{scope:'${scope}'}).catch(function(e){console.warn('Service Worker nicht registriert',e)})})}</script>`,
+].join('\n');
+const indexPath = join(dist, 'index.html');
+let html = readFileSync(indexPath, 'utf8');
+if (!html.includes('rel="manifest"')) {
+  html = html
+    .replace('</head>', `${head}\n</head>`)
+    // Inhalte unter die iPhone-Statusleiste/Notch ziehen; die App polstert per Safe-Area selbst
+    .replace('shrink-to-fit=no"', 'shrink-to-fit=no, viewport-fit=cover"');
+  writeFileSync(indexPath, html);
+}
+
+// 3. Service Worker mit Precache-Liste aller Build-Dateien
+const files = listFiles(dist).filter((f) => !GENERATED.has(f)).sort();
+const hash = createHash('sha256');
+for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
+const version = hash.digest('hex').slice(0, 12);
+const precache = ['', ...files.filter((f) => f !== 'index.html')];
+
+const sw = `// Automatisch erzeugt von scripts/pwa.mjs – nicht von Hand bearbeiten.
+const CACHE = 'nutritrack-${version}';
+const SCOPE = self.registration.scope;
+const PRECACHE = ${JSON.stringify(precache)};
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, SCOPE).href)))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nutritrack-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return; // z. B. Produkt-APIs: immer Netzwerk
+
+  if (req.mode === 'navigate') {
+    // Seitenaufrufe: online die aktuelle Version, offline die gecachte App
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) caches.open(CACHE).then((c) => c.put(SCOPE, res.clone()));
+          return res.ok ? res : caches.match(SCOPE).then((cached) => cached ?? res);
+        })
+        .catch(() => caches.match(SCOPE)),
+    );
+    return;
+  }
+
+  // Dateien des Builds haben Hash-Namen → Cache zuerst
+  event.respondWith(
+    caches.match(req).then(
+      (cached) =>
+        cached ??
+        fetch(req).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        }),
+    ),
+  );
+});
+`;
+writeFileSync(join(dist, 'sw.js'), sw);
+
+// 4. GitHub Pages: Unterseiten-Direktaufrufe + kein Jekyll (sonst fehlen Ordner mit „_“)
+copyFileSync(indexPath, join(dist, '404.html'));
+writeFileSync(join(dist, '.nojekyll'), '');
+
+console.log(`PWA erstellt: ${files.length} Dateien im Cache, Version ${version}, Basis „${scope}“`);

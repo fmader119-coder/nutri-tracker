@@ -8,6 +8,7 @@ import {
 } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
 import { Pressable, View, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 
@@ -49,8 +50,10 @@ export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
 }
 
 export function CustomTabList(props: TabListProps) {
+  // Abstand zur Home-Leiste des iPhones, wenn die App vom Home-Bildschirm gestartet wird
+  const insets = useSafeAreaInsets();
   return (
-    <View {...props} style={styles.tabListContainer}>
+    <View {...props} style={[styles.tabListContainer, { paddingBottom: Spacing.three + insets.bottom }]}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
           NutriTrack

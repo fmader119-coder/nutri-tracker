@@ -1,24 +1,30 @@
-import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
-import { openDatabaseAsync } from 'expo-sqlite';
-import { Platform } from 'react-native';
+import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
+import { addDatabaseChangeListener, openDatabaseAsync } from 'expo-sqlite';
 
+import migrations from '../../drizzle/migrations';
+
+import { notifyTablesChanged } from './changes';
 import * as schema from './schema';
+import type { AppDb } from './types';
 
 /**
- * Eine Verbindung für die ganze App; `enableChangeListener` treibt `useLiveQuery` an.
- * Die DB wird einmalig asynchron geöffnet (im Web muss dabei der SQLite-Worker
- * laden), danach arbeiten Drizzle und die Repositories synchron.
+ * iOS/Android: expo-sqlite. Eine Verbindung für die ganze App.
  * `db` ist erst nach `initDb()` gesetzt – das Root-Layout rendert vorher keine Screens.
+ * Die Web-Variante steht in `client.web.ts` (Metro wählt sie automatisch).
  */
-export let db: ExpoSQLiteDatabase<typeof schema>;
+export let db: AppDb;
 
-let opening: Promise<ExpoSQLiteDatabase<typeof schema>> | null = null;
+let opening: Promise<AppDb> | null = null;
 
-export function initDb(): Promise<ExpoSQLiteDatabase<typeof schema>> {
+export function initDb(): Promise<AppDb> {
   opening ??= (async () => {
     const sqlite = await openDatabaseAsync('nutri.db', { enableChangeListener: true });
-    if (Platform.OS !== 'web') await sqlite.execAsync('PRAGMA journal_mode = WAL;');
-    db = drizzle(sqlite, { schema });
+    await sqlite.execAsync('PRAGMA journal_mode = WAL;');
+    const expoDb = drizzle(sqlite, { schema });
+    await migrate(expoDb, migrations);
+    addDatabaseChangeListener(({ tableName }) => notifyTablesChanged([tableName]));
+    db = expoDb;
     return db;
   })();
   return opening;

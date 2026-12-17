@@ -1,10 +1,7 @@
-import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
-
-import migrations from '../../drizzle/migrations';
 
 import { ThemedText } from '@/components/themed-text';
 import { seedDefaults } from '@/data/seed';
@@ -53,8 +50,7 @@ function useDatabaseReady() {
   const [state, setState] = useState<{ ready: boolean; error?: Error }>({ ready: false });
   useEffect(() => {
     initDb()
-      .then(async (db) => {
-        await migrate(db, migrations);
+      .then((db) => {
         seedDefaults(db);
         setState({ ready: true });
       })
