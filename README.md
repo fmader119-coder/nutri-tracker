@@ -1,56 +1,51 @@
-# Welcome to your Expo app 👋
+# NutriTrack (Arbeitstitel)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Plattformübergreifender Ernährungs- und Kalorien-Tracker (iOS, Android, Web) mit **Tagesprofilen**:
+Ziele für Kalorien, Makros und optional Mikros je nach Trainingslast (Ruhetag / 1× / 2× Training …),
+per Wochenplan vorbelegt und pro Tag mit einem Tipp umschaltbar. Offline-first mit lokaler SQLite-DB,
+Cloud-Sync optional.
 
-## Get started
+➡️ Architektur, Datenmodell und Roadmap: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md)
 
-1. Install dependencies
+| Tagebuch | Tagesprofil wählen | Profil bearbeiten |
+|---|---|---|
+| ![Tagebuch](docs/screenshots/05-tagebuch-gefuellt.png) | ![Tagesprofil](docs/screenshots/03-tagesprofil-auswahl.png) | ![Editor](docs/screenshots/06-profil-editor.png) |
 
-   ```bash
-   npm install
-   ```
+## Stand: Schritt 1 (Fundament)
 
-2. Start the app
+- Domänenkern in reinem TypeScript (`src/domain`): Nährstoff-Registry, Zielberechnung (g / % / g/kg / Rest),
+  Tagesprofil-Auflösung mit Snapshots, Portionen, Barcode-Normalisierung (EAN/UPC), Open-Food-Facts-Mapping
+- Lokale DB: expo-sqlite + Drizzle ORM, Migrationen in `drizzle/`
+- Screens: Tagebuch, Tagesprofil-Auswahl inkl. kcal-Anpassung, Schnelleintrag, Profile + Wochenplan + Körpergewicht, Profil-Editor
+- 31 Tests (Vitest), u. a. Repositories gegen die echte Migration (sql.js)
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Entwickeln
 
 ```bash
-npm run reset-project
+npm install
+npm test            # Vitest
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+npx expo start      # App in Expo Go / Simulator / Gerät öffnen
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Schemaänderung: `src/db/schema.ts` anpassen, dann `npm run db:generate` – die Migration wird beim nächsten
+App-Start automatisch angewendet.
 
-### Other setup steps
+### Web
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+expo-sqlite braucht im Browser `SharedArrayBuffer` und damit die Header
+`Cross-Origin-Embedder-Policy: credentialless` und `Cross-Origin-Opener-Policy: same-origin`.
+`metro.config.js` setzt sie für Metro-Anfragen, der Dev-Server liefert die HTML-Seite in SDK 58 aber ohne sie aus.
+Zum Testen im Browser daher statisch exportieren und mit diesen Headern ausliefern:
 
-## Learn more
+```bash
+npx expo export -p web   # Ausgabe in dist/, von einem Server mit den beiden Headern ausliefern
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Für EAS Hosting sind die Header bereits im `expo-router`-Plugin in `app.json` hinterlegt.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Datenquellen & Lizenzen (ab Schritt 2)
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Open Food Facts](https://world.openfoodfacts.org) – ODbL / Bilder CC BY-SA; Namensnennung in der App nötig
+- BLS 4.0 (Max Rubner-Institut) – seit 12/2025 kostenfrei; Nutzungsbedingungen vor Einbindung prüfen

@@ -1,0 +1,29 @@
+import { and, desc, isNull, lte } from 'drizzle-orm';
+
+import type { DateKey } from '@/domain/dates';
+import type { AppDb } from '@/db/types';
+import { bodyWeights } from '@/db/schema';
+
+/** Letztes bekanntes Gewicht am oder vor `date` (für g/kg-Ziele). */
+export const latestWeightQuery = (db: AppDb, date: DateKey) =>
+  db
+    .select()
+    .from(bodyWeights)
+    .where(and(lte(bodyWeights.date, date), isNull(bodyWeights.deletedAt)))
+    .orderBy(desc(bodyWeights.date))
+    .limit(1);
+
+export function latestWeight(db: AppDb, date: DateKey): number | undefined {
+  return latestWeightQuery(db, date).get()?.weightKg;
+}
+
+export function setWeight(db: AppDb, date: DateKey, weightKg: number, now: number = Date.now()): void {
+  if (!(weightKg > 20 && weightKg < 400)) throw new Error('Bitte ein realistisches Gewicht in kg angeben.');
+  db.insert(bodyWeights)
+    .values({ date, weightKg, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: bodyWeights.date,
+      set: { weightKg, updatedAt: now, deletedAt: null, dirty: true },
+    })
+    .run();
+}
