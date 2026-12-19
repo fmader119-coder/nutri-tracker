@@ -56,7 +56,10 @@ export default function RootLayout() {
             name="day-profile"
             options={{ presentation: 'formSheet', title: 'Tagesprofil', sheetAllowedDetents: [0.7, 1] }}
           />
-          <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Eintrag hinzufügen' }} />
+          <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Essen hinzufügen' }} />
+          <Stack.Screen name="food/[id]" options={{ presentation: 'modal', title: 'Lebensmittel' }} />
+          <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
+          <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />
           <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
           <Stack.Screen name="describe-day" options={{ presentation: 'modal', title: 'Trainingstag beschreiben' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />

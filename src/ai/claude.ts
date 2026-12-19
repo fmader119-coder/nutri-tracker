@@ -26,13 +26,26 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 export class ClaudeError extends Error {}
 
+export interface LabelImage {
+  /** Base64 ohne „data:“-Präfix */
+  data: string;
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+}
+
 function client(apiKey: string) {
   return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 90_000 });
 }
 
 async function ask<T extends z.ZodType>(
   apiKey: string,
-  opts: { system: string; prompt: string; schema: T; effort: 'low' | 'medium'; maxTokens: number },
+  opts: {
+    system: string;
+    prompt: string;
+    schema: T;
+    effort: 'low' | 'medium';
+    maxTokens: number;
+    image?: LabelImage;
+  },
 ): Promise<z.infer<T>> {
   if (!apiKey) throw new ClaudeError('Bitte zuerst einen Anthropic-API-Schlüssel in „Profile → Claude“ hinterlegen.');
   try {
@@ -42,7 +55,20 @@ async function ask<T extends z.ZodType>(
       betas: [FALLBACK_BETA],
       fallbacks: 'default',
       system: opts.system,
-      messages: [{ role: 'user', content: opts.prompt }],
+      messages: [
+        {
+          role: 'user',
+          content: opts.image
+            ? [
+                {
+                  type: 'image',
+                  source: { type: 'base64', media_type: opts.image.mediaType, data: opts.image.data },
+                },
+                { type: 'text', text: opts.prompt },
+              ]
+            : opts.prompt,
+        },
+      ],
       output_config: { effort: opts.effort, format: betaZodOutputFormat(opts.schema) },
     });
     if (res.stop_reason === 'refusal') throw new ClaudeError('Claude hat diese Anfrage abgelehnt.');
@@ -190,4 +216,46 @@ export async function assessTraining(
     schema: AssessmentSchema,
   });
   return { ...out, highlights: out.highlights.slice(0, 4), createdAt: Date.now() };
+}
+
+// ── Nährwerttabelle vom Foto lesen ──────────────────────────────────────────
+
+const n = () => z.number().nullable();
+const LabelSchema = z.object({
+  readable: z.boolean().describe('false, wenn keine Nährwerttabelle erkennbar ist'),
+  name: z.string().nullable().describe('Produktname, falls auf dem Foto erkennbar'),
+  brand: z.string().nullable(),
+  baseUnit: z.enum(['g', 'ml']).describe('ml bei Getränken, sonst g'),
+  per100: z.object({
+    energyKcal: n(),
+    protein: n(),
+    carbs: n(),
+    fat: n(),
+    sugar: n(),
+    saturatedFat: n(),
+    fiber: n(),
+    salt: n(),
+  }),
+  servingAmount: n().describe('Portionsgröße in g bzw. ml, falls angegeben'),
+  servingLabel: z.string().nullable().describe('z. B. „1 Riegel“ oder „1 Portion“'),
+});
+
+export type LabelReading = z.infer<typeof LabelSchema>;
+
+export async function readNutritionLabel(apiKey: string, image: LabelImage): Promise<LabelReading> {
+  const out = await ask(apiKey, {
+    effort: 'low',
+    maxTokens: 2000,
+    image,
+    system:
+      'Du liest Nährwerttabellen von Lebensmittelverpackungen ab. Gib die Werte pro 100 g bzw. 100 ml zurück ' +
+      '(nicht pro Portion). Energie in kcal; steht nur kJ da, rechne kJ / 4,184. Salz in g. ' +
+      'Was nicht lesbar ist, ist null – nichts schätzen oder erfinden.',
+    prompt: 'Lies die Nährwerttabelle auf diesem Foto ab.',
+    schema: LabelSchema,
+  });
+  if (!out.readable || out.per100.energyKcal == null) {
+    throw new ClaudeError('Auf dem Foto war keine Nährwerttabelle lesbar. Bitte näher und scharf fotografieren.');
+  }
+  return out;
 }

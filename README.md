@@ -26,6 +26,14 @@ gruppierter grauer Hintergrund mit weißen Karten, großer Titel, Kalorien-Ring 
 schwebende Tab-Leiste mit Glas-Effekt. Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
 `git checkout design-v1 -- src scripts app.json`.
 
+## Essen hinzufügen
+
+- **Barcode zuerst:** „+“ öffnet direkt den Scanner (EAN-13/-8, UPC). Gefundene Produkte kommen aus [Open Food Facts](https://world.openfoodfacts.org) und werden lokal gespeichert – beim nächsten Mal auch offline.
+- Im Web (iPhone/Safari) erkennt ZXing als WebAssembly die Codes; die Datei wird mit der App ausgeliefert (kein CDN).
+- Darunter: Suche (lokal + Open Food Facts), zuletzt verwendet, Barcode eintippen.
+- **Unbekannter Barcode:** Produkt einmal anlegen – optional per Foto der Nährwerttabelle (Claude liest die Werte). Danach wird der Barcode sofort erkannt.
+- **Selbst eintragen** (nur kcal/Makros) bleibt als Ausnahme.
+
 ## Training, Waage & Claude
 
 - **Trainingstage:** Vorlagen wie „Klettern vormittags + Kraft nachmittags“ (und umgekehrt), Bouldern, Kraft. Basis ist das Standardprofil (Ruhetag), der geschätzte Mehrverbrauch kommt als kcal-Anpassung dazu.

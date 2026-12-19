@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, like } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, like } from 'drizzle-orm';
 
 import { normalizeBarcode } from '@/domain/barcode';
 import { uuidv7 } from '@/domain/ids';
@@ -26,6 +26,7 @@ export function findFoodByBarcode(db: AppDb, raw: string): FoodRow | undefined {
     .select()
     .from(foods)
     .where(and(eq(foods.barcode, normalized.code), isNull(foods.deletedAt)))
+    .orderBy(desc(eq(foods.source, 'user')))
     .get();
 }
 
@@ -68,4 +69,64 @@ export function searchLocalFoods(db: AppDb, query: string, limit = 30): FoodRow[
     .orderBy(desc(foods.useCount), desc(foods.lastUsedAt))
     .limit(limit)
     .all();
+}
+
+export const foodQuery = (db: AppDb, id: string) => db.select().from(foods).where(eq(foods.id, id));
+
+export function getFood(db: AppDb, id: string): FoodRow | undefined {
+  return foodQuery(db, id).get();
+}
+
+/** Zuletzt verwendete Lebensmittel (für die Schnellauswahl). */
+export const recentFoodsQuery = (db: AppDb, limit = 15) =>
+  db
+    .select()
+    .from(foods)
+    .where(and(isNull(foods.deletedAt), isNotNull(foods.lastUsedAt)))
+    .orderBy(desc(foods.lastUsedAt))
+    .limit(limit);
+
+export interface UserFoodInput {
+  name: string;
+  brand?: string | null;
+  barcode?: string | null;
+  baseUnit: 'g' | 'ml';
+  per100: MappedFood['per100'];
+  servings?: MappedFood['servings'];
+}
+
+/**
+ * Eigenes Produkt anlegen (z. B. wenn ein Barcode nicht in Open Food Facts steht).
+ * Mit Barcode wird es beim nächsten Scan sofort gefunden.
+ */
+export function createUserFood(db: AppDb, input: UserFoodInput, now: number = Date.now()): FoodRow {
+  const name = input.name.trim();
+  if (!name) throw new Error('Bitte einen Namen angeben.');
+  if (!(input.per100.energyKcal !== undefined && input.per100.energyKcal >= 0)) {
+    throw new Error('Bitte die Kalorien pro 100 g/ml angeben.');
+  }
+  let barcode: string | null = null;
+  if (input.barcode?.trim()) {
+    const n = normalizeBarcode(input.barcode);
+    if (!n.ok) throw new Error('Der Barcode ist ungültig.');
+    barcode = n.code;
+  }
+  const id = uuidv7(now);
+  db.insert(foods)
+    .values({
+      id,
+      source: 'user',
+      sourceId: id,
+      barcode,
+      name,
+      brand: input.brand?.trim() || null,
+      baseUnit: input.baseUnit,
+      per100: input.per100,
+      servings: input.servings ?? [],
+      searchText: toSearchText(name, input.brand),
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
+  return getFood(db, id)!;
 }
