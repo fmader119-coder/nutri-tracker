@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod/v4';
 
-import { geminiAsk, rankFlashModels, toGeminiSchema } from '@/ai/gemini';
+import { geminiAsk, geminiAskResilient, rankFlashModels, toGeminiSchema } from '@/ai/gemini';
 import { AiError } from '@/ai/tasks';
 
 describe('rankFlashModels', () => {
@@ -56,5 +56,46 @@ describe('geminiAsk', () => {
   it('übersetzt das aufgebrauchte Gratis-Kontingent', async () => {
     respond({ error: { code: 429, message: 'quota', status: 'RESOURCE_EXHAUSTED' } }, 429);
     await expect(geminiAsk('k', 'm')(opts)).rejects.toThrow(/Gratis-Kontingent/);
+  });
+});
+
+describe('geminiAskResilient', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const schema = z.object({ kcal: z.number() });
+  const opts = { system: 's', prompt: 'p', schema, effort: 'low' as const, maxTokens: 100 };
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const ok = json({
+    candidates: [{ content: { role: 'model', parts: [{ text: '{"kcal": 1}' }] }, finishReason: 'STOP' }],
+  });
+  const busy = () => json({ error: { code: 503, message: 'The model is overloaded.', status: 'UNAVAILABLE' } }, 503);
+
+  it('weicht bei Überlastung auf ein anderes Modell aus', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(String(url));
+        return String(url).includes('gemini-3-flash') ? busy() : ok.clone();
+      }),
+    );
+    const p = geminiAskResilient('k', 'gemini-3-flash')(opts);
+    await vi.runAllTimersAsync();
+    await expect(p).resolves.toEqual({ kcal: 1 });
+    expect(urls.filter((u) => u.includes('gemini-3-flash'))).toHaveLength(2);
+    expect(urls.at(-1)).toContain('gemini-2.5-flash');
+  });
+
+  it('gibt Schlüsselfehler sofort weiter', async () => {
+    const f = vi.fn(async () =>
+      json({ error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' } }, 400),
+    );
+    vi.stubGlobal('fetch', f);
+    await expect(geminiAskResilient('k', 'gemini-3-flash')(opts)).rejects.toThrow(/ungültig/);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

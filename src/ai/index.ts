@@ -11,7 +11,7 @@ import type { PlannedSession } from '@/domain/training';
 import { useLocalValue } from '@/hooks/use-training';
 
 import { claudeAsk } from './claude';
-import { detectGeminiModel, GEMINI_FALLBACK_MODEL, geminiAsk, GeminiModelGone } from './gemini';
+import { GEMINI_FALLBACK_MODEL, geminiAskResilient } from './gemini';
 import * as tasks from './tasks';
 
 export { AiError, type LabelImage, type LabelReading, type ParsedDay } from './tasks';
@@ -36,18 +36,10 @@ function currentAsk(): tasks.Ask {
   const claudeKey = getLocal(db, 'anthropicApiKey');
   const provider = pickProvider({ preferred: getLocal(db, 'aiProvider'), geminiKey, claudeKey });
   if (provider === 'gemini') {
-    const ask = geminiAsk(geminiKey!, getLocal(db, 'geminiModel') ?? GEMINI_FALLBACK_MODEL);
-    // Hat Google das Modell abgeschaltet, einmal neu suchen und merken.
-    return async (opts) => {
-      try {
-        return await ask(opts);
-      } catch (e) {
-        if (!(e instanceof GeminiModelGone)) throw e;
-        const model = await detectGeminiModel(geminiKey!);
-        setLocal(db, 'geminiModel', model);
-        return geminiAsk(geminiKey!, model)(opts);
-      }
-    };
+    // Ist das gespeicherte Modell abgeschaltet, wird das Ersatzmodell gemerkt.
+    return geminiAskResilient(geminiKey!, getLocal(db, 'geminiModel') ?? GEMINI_FALLBACK_MODEL, (m) =>
+      setLocal(db, 'geminiModel', m),
+    );
   }
   if (provider === 'claude') return claudeAsk(claudeKey!);
   throw new tasks.AiError('Bitte zuerst einen KI-Schlüssel unter „Profile → KI“ hinterlegen.');

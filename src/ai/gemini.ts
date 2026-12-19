@@ -26,6 +26,19 @@ export function toGeminiSchema(schema: z.ZodType): Record<string, unknown> {
 /** Das gespeicherte Modell gibt es nicht mehr (Google hat es abgeschaltet). */
 export class GeminiModelGone extends AiError {}
 
+/** Vorübergehend nicht nutzbar (überlastet oder Kontingent dieses Modells aufgebraucht). */
+export class GeminiBusy extends AiError {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Ausweichmodelle im Gratis-Kontingent, falls das gewählte gerade überlastet ist. */
+export const GEMINI_BACKUP_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
+
 export function toAiError(e: unknown): unknown {
   if (e instanceof AiError) return e;
   if (e instanceof ApiError) {
@@ -34,9 +47,17 @@ export function toAiError(e: unknown): unknown {
     if (e.status === 401 || e.status === 403) return new AiError('Kein Zugriff mit diesem Gemini-Schlüssel.');
     if (e.status === 404) return new GeminiModelGone('Dieses Gemini-Modell ist nicht mehr verfügbar.');
     if (e.status === 429) {
-      return new AiError('Gratis-Kontingent von Gemini gerade aufgebraucht – bitte in ein paar Minuten nochmal.');
+      return new GeminiBusy(
+        'Gratis-Kontingent von Gemini gerade aufgebraucht – bitte in ein paar Minuten nochmal.',
+        429,
+      );
     }
-    if (e.status >= 500) return new AiError('Gemini ist gerade überlastet – bitte gleich nochmal versuchen.');
+    if (e.status >= 500) {
+      return new GeminiBusy(
+        `Gemini ist gerade überlastet (Fehler ${e.status}) – bitte gleich nochmal versuchen.`,
+        e.status,
+      );
+    }
     return new AiError(`Gemini-Fehler ${e.status}: ${msg.slice(0, 160)}`);
   }
   if (e instanceof TypeError) return new AiError('Keine Verbindung zu Gemini (offline?).');
@@ -131,4 +152,39 @@ export async function detectGeminiModel(apiKey: string): Promise<string> {
     }
   }
   throw toAiError(lastError);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Wie geminiAsk, aber robust gegen Überlastung: bei 5xx kurz warten und nochmal,
+ * danach (und bei aufgebrauchtem Kontingent oder abgeschaltetem Modell) auf ein
+ * Ausweichmodell wechseln. Ist das gewählte Modell abgeschaltet, meldet `onModelGone`
+ * das Ersatzmodell, damit es gespeichert wird.
+ */
+export function geminiAskResilient(apiKey: string, model: string, onModelGone?: (replacement: string) => void): Ask {
+  const models = [...new Set([model, ...GEMINI_BACKUP_MODELS])];
+  return async (opts) => {
+    let last: unknown = null;
+    let gone = false;
+    for (const m of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const out = await geminiAsk(apiKey, m)(opts);
+          if (gone) onModelGone?.(m);
+          return out;
+        } catch (e) {
+          last = e;
+          if (m === model && e instanceof GeminiModelGone) gone = true;
+          if (e instanceof GeminiBusy && e.status >= 500 && attempt === 0) {
+            await sleep(1500);
+            continue;
+          }
+          break;
+        }
+      }
+      if (!(last instanceof GeminiBusy || last instanceof GeminiModelGone)) throw last;
+    }
+    throw last;
+  };
 }
