@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod/v4';
 
-import { geminiAsk, geminiAskResilient, rankFlashModels, toGeminiSchema } from '@/ai/gemini';
+import { geminiAsk, geminiAskResilient, rankFlashModels, thinkingFor, toGeminiSchema } from '@/ai/gemini';
 import { AiError } from '@/ai/tasks';
 
 describe('rankFlashModels', () => {
@@ -97,5 +97,75 @@ describe('geminiAskResilient', () => {
     vi.stubGlobal('fetch', f);
     await expect(geminiAskResilient('k', 'gemini-3-flash')(opts)).rejects.toThrow(/ungültig/);
     expect(f).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Zeitlimit', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('bricht hängende Anfragen ab und nimmt ein anderes Modell', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        urls.push(String(url));
+        if (String(url).includes('gemini-3-flash')) {
+          return new Promise<Response>((_, reject) =>
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              candidates: [{ content: { role: 'model', parts: [{ text: '{"kcal": 2}' }] }, finishReason: 'STOP' }],
+            }),
+            { headers: { 'content-type': 'application/json' } },
+          ),
+        );
+      }),
+    );
+    const ask = geminiAsk('k', 'gemini-3-flash', 50);
+    await expect(
+      ask({ system: 's', prompt: 'p', schema: z.object({ kcal: z.number() }), effort: 'low', maxTokens: 10 }),
+    ).rejects.toThrow(/Zeitüberschreitung/);
+  });
+
+  it('wählt wenig Denkaufwand je nach Modell', () => {
+    expect(thinkingFor('gemini-3-flash')).toEqual({ thinkingLevel: 'LOW' });
+    expect(thinkingFor('gemini-2.5-flash')).toEqual({ thinkingBudget: 0 });
+    expect(thinkingFor('gemini-2.5-flash-lite')).toBeUndefined();
+    expect(thinkingFor('gemini-flash-latest')).toBeUndefined();
+  });
+});
+
+describe('Denk-Einstellung', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('versucht es ohne, wenn das Modell sie ablehnt', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        bodies.push(body);
+        if (body.generationConfig?.thinkingConfig) {
+          return new Response(
+            JSON.stringify({
+              error: { code: 400, message: 'thinking_level is not supported', status: 'INVALID_ARGUMENT' },
+            }),
+            { status: 400, headers: { 'content-type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { role: 'model', parts: [{ text: '{"kcal": 3}' }] }, finishReason: 'STOP' }],
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        );
+      }),
+    );
+    const ask = geminiAsk('k', 'gemini-3-flash');
+    await expect(
+      ask({ system: 's', prompt: 'p', schema: z.object({ kcal: z.number() }), effort: 'low', maxTokens: 10 }),
+    ).resolves.toEqual({ kcal: 3 });
+    expect(bodies).toHaveLength(2);
   });
 });
