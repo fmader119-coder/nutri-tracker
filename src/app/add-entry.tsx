@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, NumberField, parseNumber, Segmented, TextField } from '@/components/ui/primitives';
 import { Spacing } from '@/constants/theme';
 import { addQuickEntry } from '@/data/diary';
@@ -46,36 +47,45 @@ export default function AddEntryScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Banner tone="info">Lebensmittelsuche und Barcode-Scanner folgen im nächsten Schritt – hier der Schnelleintrag.</Banner>
+      <ScreenTransition kind="modal">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Banner tone="info">
+            Lebensmittelsuche und Barcode-Scanner folgen im nächsten Schritt – hier der Schnelleintrag.
+          </Banner>
 
-        <Segmented options={MEAL_OPTIONS} value={meal} onChange={setMeal} />
-        <TextField label="Bezeichnung (optional)" value={name} onChangeText={setName} placeholder="z. B. Proteinshake" />
-        <NumberField
-          label="Kalorien"
-          value={kcal}
-          onChangeText={setKcal}
-          unit="kcal"
-          placeholder={hasMacros ? `${kcalFromMacros} (aus Makros)` : '0'}
-        />
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <NumberField label="Protein" value={protein} onChangeText={setProtein} unit="g" placeholder="0" />
+          <Segmented options={MEAL_OPTIONS} value={meal} onChange={setMeal} />
+          <TextField
+            label="Bezeichnung (optional)"
+            value={name}
+            onChangeText={setName}
+            placeholder="z. B. Proteinshake"
+          />
+          <NumberField
+            label="Kalorien"
+            value={kcal}
+            onChangeText={setKcal}
+            unit="kcal"
+            placeholder={hasMacros ? `${kcalFromMacros} (aus Makros)` : '0'}
+          />
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <NumberField label="Protein" value={protein} onChangeText={setProtein} unit="g" placeholder="0" />
+            </View>
+            <View style={styles.flex}>
+              <NumberField label="Kohlenhydr." value={carbs} onChangeText={setCarbs} unit="g" placeholder="0" />
+            </View>
+            <View style={styles.flex}>
+              <NumberField label="Fett" value={fat} onChangeText={setFat} unit="g" placeholder="0" />
+            </View>
           </View>
-          <View style={styles.flex}>
-            <NumberField label="Kohlenhydr." value={carbs} onChangeText={setCarbs} unit="g" placeholder="0" />
-          </View>
-          <View style={styles.flex}>
-            <NumberField label="Fett" value={fat} onChangeText={setFat} unit="g" placeholder="0" />
-          </View>
-        </View>
 
-        {error ? <Banner>{error}</Banner> : null}
-        <Button title="Hinzufügen" onPress={save} />
-        <ThemedText type="small" themeColor="textSecondary">
-          Ohne Kalorienangabe werden die kcal aus den Makros berechnet (4/4/9 kcal pro g).
-        </ThemedText>
-      </ScrollView>
+          {error ? <Banner>{error}</Banner> : null}
+          <Button title="Hinzufügen" onPress={save} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Ohne Kalorienangabe werden die kcal aus den Makros berechnet (4/4/9 kcal pro g).
+          </ThemedText>
+        </ScrollView>
+      </ScreenTransition>
     </ThemedView>
   );
 }

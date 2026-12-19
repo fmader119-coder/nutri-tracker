@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ScreenTransition } from '@/components/ui/screen-transition';
 import { EnergyRing } from '@/components/ui/energy-ring';
 import { Banner, Card, formatNumber, ProgressBar, Separator } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing, TabBarClearance, type ThemeColor } from '@/constants/theme';
@@ -38,91 +39,93 @@ export default function DiaryScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.content}>
-          {/* Kopf: großer Titel links, Tagesnavigation rechts */}
-          <View style={styles.header}>
-            <View style={styles.flex}>
-              <ThemedText type="largeTitle" accessibilityRole="header" numberOfLines={1}>
-                {formatDayLabel(date)}
-              </ThemedText>
-              <View style={styles.subRow}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {longDate}
-                </ThemedText>
-                {!isToday ? (
-                  <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setDate(todayKey())}>
-                    <ThemedText type="smallBold" style={{ color: theme.accentText }}>
-                      Zu heute
-                    </ThemedText>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-            <View style={styles.navGroup}>
-              <NavButton label="‹" onPress={() => setDate(addDays(date, -1))} a11y="Vorheriger Tag" />
-              <NavButton label="›" onPress={() => setDate(addDays(date, 1))} a11y="Nächster Tag" />
-            </View>
-          </View>
-
-          {/* Tagesprofil */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Tagesprofil ${day.profileName}, ${SOURCE_LABEL[day.source]}. Ändern`}
-            onPress={() => router.push({ pathname: '/day-profile', params: { date } })}
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-            <Card style={styles.profileRow}>
-              <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
-                <ThemedText style={styles.emoji}>{day.emoji}</ThemedText>
-              </View>
+      <ScreenTransition kind="tab">
+        <SafeAreaView style={styles.flex} edges={['top']}>
+          <ScrollView contentContainerStyle={styles.content}>
+            {/* Kopf: großer Titel links, Tagesnavigation rechts */}
+            <View style={styles.header}>
               <View style={styles.flex}>
-                <ThemedText type="headline" numberOfLines={1}>
-                  {day.profileName}
-                  {day.energyDeltaKcal ? (
-                    <ThemedText type="headline" style={{ color: theme.accentText }}>
-                      {`  ${day.energyDeltaKcal > 0 ? '+' : '−'}${Math.abs(day.energyDeltaKcal)} kcal`}
-                    </ThemedText>
+                <ThemedText type="largeTitle" accessibilityRole="header" numberOfLines={1}>
+                  {formatDayLabel(date)}
+                </ThemedText>
+                <View style={styles.subRow}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {longDate}
+                  </ThemedText>
+                  {!isToday ? (
+                    <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setDate(todayKey())}>
+                      <ThemedText type="smallBold" style={{ color: theme.accentText }}>
+                        Zu heute
+                      </ThemedText>
+                    </Pressable>
                   ) : null}
-                </ThemedText>
-                <ThemedText type="footnote" themeColor="textSecondary">
-                  {SOURCE_LABEL[day.source]}
-                </ThemedText>
+                </View>
               </View>
-              <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
+              <View style={styles.navGroup}>
+                <NavButton label="‹" onPress={() => setDate(addDays(date, -1))} a11y="Vorheriger Tag" />
+                <NavButton label="›" onPress={() => setDate(addDays(date, 1))} a11y="Nächster Tag" />
+              </View>
+            </View>
+
+            {/* Tagesprofil */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Tagesprofil ${day.profileName}, ${SOURCE_LABEL[day.source]}. Ändern`}
+              onPress={() => router.push({ pathname: '/day-profile', params: { date } })}
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+              <Card style={styles.profileRow}>
+                <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
+                  <ThemedText style={styles.emoji}>{day.emoji}</ThemedText>
+                </View>
+                <View style={styles.flex}>
+                  <ThemedText type="headline" numberOfLines={1}>
+                    {day.profileName}
+                    {day.energyDeltaKcal ? (
+                      <ThemedText type="headline" style={{ color: theme.accentText }}>
+                        {`  ${day.energyDeltaKcal > 0 ? '+' : '−'}${Math.abs(day.energyDeltaKcal)} kcal`}
+                      </ThemedText>
+                    ) : null}
+                  </ThemedText>
+                  <ThemedText type="footnote" themeColor="textSecondary">
+                    {SOURCE_LABEL[day.source]}
+                  </ThemedText>
+                </View>
+                <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
+              </Card>
+            </Pressable>
+
+            {day.targets.warnings.map((w, i) => (
+              <Banner key={i}>{describeWarning(w)}</Banner>
+            ))}
+
+            {/* Kalorien & Makros */}
+            <Card style={styles.energyCard}>
+              <View style={styles.ringRow}>
+                <Stat label="Gegessen" value={summary.energy.consumed} />
+                <EnergyRing consumed={summary.energy.consumed} target={summary.energy.target} />
+                <Stat label="Ziel" value={summary.energy.target} />
+              </View>
+              <Separator />
+              <View style={styles.macroRow}>
+                <Macro label="Protein" p={summary.protein} color="protein" />
+                <Macro label="Kohlenhydrate" p={summary.carbs} color="carbs" />
+                <Macro label="Fett" p={summary.fat} color="fat" />
+              </View>
             </Card>
-          </Pressable>
 
-          {day.targets.warnings.map((w, i) => (
-            <Banner key={i}>{describeWarning(w)}</Banner>
-          ))}
-
-          {/* Kalorien & Makros */}
-          <Card style={styles.energyCard}>
-            <View style={styles.ringRow}>
-              <Stat label="Gegessen" value={summary.energy.consumed} />
-              <EnergyRing consumed={summary.energy.consumed} target={summary.energy.target} />
-              <Stat label="Ziel" value={summary.energy.target} />
-            </View>
-            <Separator />
-            <View style={styles.macroRow}>
-              <Macro label="Protein" p={summary.protein} color="protein" />
-              <Macro label="Kohlenhydrate" p={summary.carbs} color="carbs" />
-              <Macro label="Fett" p={summary.fat} color="fat" />
-            </View>
-          </Card>
-
-          {/* Mahlzeiten */}
-          {MEALS.map((meal) => (
-            <MealCard
-              key={meal}
-              meal={meal}
-              kcal={summary.byMeal[meal].energyKcal ?? 0}
-              entries={entries.filter((e) => e.meal === meal)}
-              onAdd={() => router.push({ pathname: '/add-entry', params: { date, meal } })}
-            />
-          ))}
-        </ScrollView>
-      </SafeAreaView>
+            {/* Mahlzeiten */}
+            {MEALS.map((meal) => (
+              <MealCard
+                key={meal}
+                meal={meal}
+                kcal={summary.byMeal[meal].energyKcal ?? 0}
+                entries={entries.filter((e) => e.meal === meal)}
+                onAdd={() => router.push({ pathname: '/add-entry', params: { date, meal } })}
+              />
+            ))}
+          </ScrollView>
+        </SafeAreaView>
+      </ScreenTransition>
     </ThemedView>
   );
 }
@@ -163,7 +166,8 @@ function Macro({ label, p, color }: { label: string; p: Progress; color: ThemeCo
       <ThemedText type="small" style={styles.tabular}>
         <ThemedText type="smallBold">{formatNumber(Math.round(p.consumed))}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {' '}/ {formatNumber(p.target)} g
+          {' '}
+          / {formatNumber(p.target)} g
         </ThemedText>
       </ThemedText>
     </View>
@@ -196,7 +200,10 @@ function MealCard({
           accessibilityLabel={`${MEAL_LABEL_DE[meal]}: Eintrag hinzufügen`}
           onPress={onAdd}
           hitSlop={4}
-          style={({ pressed }) => [styles.addButton, { backgroundColor: theme.accentSoft, opacity: pressed ? 0.6 : 1 }]}>
+          style={({ pressed }) => [
+            styles.addButton,
+            { backgroundColor: theme.accentSoft, opacity: pressed ? 0.6 : 1 },
+          ]}>
           <ThemedText style={[styles.addLabel, { color: theme.accentText }]}>+</ThemedText>
         </Pressable>
       </View>
@@ -230,7 +237,10 @@ function MealCard({
               accessibilityLabel={`${e.name} löschen`}
               hitSlop={8}
               onPress={() => deleteEntry(db, e.id)}
-              style={({ pressed }) => [styles.deleteButton, { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 }]}>
+              style={({ pressed }) => [
+                styles.deleteButton,
+                { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 },
+              ]}>
               <ThemedText style={[styles.deleteLabel, { color: theme.textSecondary }]}>✕</ThemedText>
             </Pressable>
           </View>

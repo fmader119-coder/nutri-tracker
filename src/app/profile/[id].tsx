@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ScreenTransition } from '@/components/ui/screen-transition';
 import {
   Banner,
   Button,
@@ -120,96 +121,102 @@ export default function ProfileEditor() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ title: isNew ? 'Neues Profil' : form.name || 'Profil' }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.row}>
-          <View style={{ width: 72 }}>
-            <TextField label="Symbol" value={form.emoji} onChangeText={(emoji) => setForm({ ...form, emoji })} />
-          </View>
-          <View style={styles.flex}>
-            <TextField
-              label="Name"
-              value={form.name}
-              onChangeText={(name) => setForm({ ...form, name })}
-              placeholder="z. B. 2× Training"
-            />
-          </View>
-        </View>
-
-        <NumberField
-          label="Kalorienziel"
-          value={form.energy}
-          onChangeText={(energy) => setForm({ ...form, energy })}
-          unit="kcal"
-        />
-
-        {MACRO_KEYS.map((k) => (
-          <Card key={k}>
-            <View style={styles.macroHeader}>
-              <View style={[styles.dot, { backgroundColor: theme[MACRO_COLOR[k]] }]} />
-              <ThemedText type="smallBold" style={styles.flex}>
-                {MACRO_LABEL[k]}
-              </ThemedText>
-              <ThemedText type="smallBold">= {formatNumber(preview[k])} g</ThemedText>
+      <ScreenTransition kind="push">
+        <Stack.Screen options={{ title: isNew ? 'Neues Profil' : form.name || 'Profil' }} />
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.row}>
+            <View style={{ width: 72 }}>
+              <TextField label="Symbol" value={form.emoji} onChangeText={(emoji) => setForm({ ...form, emoji })} />
             </View>
-            <Segmented options={MODE_OPTIONS} value={form.macros[k].mode} onChange={(mode) => setMacro(k, { mode })} />
-            {form.macros[k].mode !== 'remainder' ? (
-              <NumberField
-                value={form.macros[k].value}
-                onChangeText={(value) => setMacro(k, { value })}
-                unit={{ grams: 'g', percent: '% der kcal', perKg: 'g pro kg', remainder: '' }[form.macros[k].mode]}
+            <View style={styles.flex}>
+              <TextField
+                label="Name"
+                value={form.name}
+                onChangeText={(name) => setForm({ ...form, name })}
+                placeholder="z. B. 2× Training"
               />
-            ) : (
-              <ThemedText type="small" themeColor="textSecondary">
-                Füllt die restlichen Kalorien auf.
-              </ThemedText>
-            )}
-          </Card>
-        ))}
+            </View>
+          </View>
 
-        <NumberField
-          label="Ballaststoffe (optional)"
-          value={form.fiber}
-          onChangeText={(fiber) => setForm({ ...form, fiber })}
-          unit="g"
-        />
+          <NumberField
+            label="Kalorienziel"
+            value={form.energy}
+            onChangeText={(energy) => setForm({ ...form, energy })}
+            unit="kcal"
+          />
 
-        {preview.warnings.map((w, i) => (
-          <Banner key={i}>{describeWarning(w)}</Banner>
-        ))}
-        {errors.map((e, i) => (
-          <Banner key={`e${i}`}>{e}</Banner>
-        ))}
+          {MACRO_KEYS.map((k) => (
+            <Card key={k}>
+              <View style={styles.macroHeader}>
+                <View style={[styles.dot, { backgroundColor: theme[MACRO_COLOR[k]] }]} />
+                <ThemedText type="smallBold" style={styles.flex}>
+                  {MACRO_LABEL[k]}
+                </ThemedText>
+                <ThemedText type="smallBold">= {formatNumber(preview[k])} g</ThemedText>
+              </View>
+              <Segmented
+                options={MODE_OPTIONS}
+                value={form.macros[k].mode}
+                onChange={(mode) => setMacro(k, { mode })}
+              />
+              {form.macros[k].mode !== 'remainder' ? (
+                <NumberField
+                  value={form.macros[k].value}
+                  onChangeText={(value) => setMacro(k, { value })}
+                  unit={{ grams: 'g', percent: '% der kcal', perKg: 'g pro kg', remainder: '' }[form.macros[k].mode]}
+                />
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Füllt die restlichen Kalorien auf.
+                </ThemedText>
+              )}
+            </Card>
+          ))}
 
-        <Button title="Speichern" onPress={save} />
-        {existing ? (
-          <View style={styles.actions}>
-            {settings.defaultProfileId !== existing.id ? (
+          <NumberField
+            label="Ballaststoffe (optional)"
+            value={form.fiber}
+            onChangeText={(fiber) => setForm({ ...form, fiber })}
+            unit="g"
+          />
+
+          {preview.warnings.map((w, i) => (
+            <Banner key={i}>{describeWarning(w)}</Banner>
+          ))}
+          {errors.map((e, i) => (
+            <Banner key={`e${i}`}>{e}</Banner>
+          ))}
+
+          <Button title="Speichern" onPress={save} />
+          {existing ? (
+            <View style={styles.actions}>
+              {settings.defaultProfileId !== existing.id ? (
+                <Button
+                  variant="ghost"
+                  title="Als Standard"
+                  onPress={() => setSetting(db, 'defaultProfileId', existing.id)}
+                />
+              ) : null}
               <Button
                 variant="ghost"
-                title="Als Standard"
-                onPress={() => setSetting(db, 'defaultProfileId', existing.id)}
+                title="Duplizieren"
+                onPress={() => {
+                  duplicateProfile(db, existing.id);
+                  router.back();
+                }}
               />
-            ) : null}
-            <Button
-              variant="ghost"
-              title="Duplizieren"
-              onPress={() => {
-                duplicateProfile(db, existing.id);
-                router.back();
-              }}
-            />
-            <Button
-              variant="danger"
-              title="Archivieren"
-              onPress={() => {
-                archiveProfile(db, existing.id);
-                router.back();
-              }}
-            />
-          </View>
-        ) : null}
-      </ScrollView>
+              <Button
+                variant="danger"
+                title="Archivieren"
+                onPress={() => {
+                  archiveProfile(db, existing.id);
+                  router.back();
+                }}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+      </ScreenTransition>
     </ThemedView>
   );
 }

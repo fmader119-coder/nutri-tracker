@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Button, Chip, formatNumber } from '@/components/ui/primitives';
 import { Spacing } from '@/constants/theme';
 import { resetDay, setDayEnergyDelta, setDayProfile } from '@/data/day-plans';
@@ -22,74 +23,80 @@ export default function DayProfileSheet() {
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Welches Profil gilt {formatDayLabel(date).startsWith('Heute') ? 'heute' : `am ${formatDayLabel(date)}`}?
-        </ThemedText>
+      <ScreenTransition kind="modal">
+        <ScrollView contentContainerStyle={styles.content}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Welches Profil gilt {formatDayLabel(date).startsWith('Heute') ? 'heute' : `am ${formatDayLabel(date)}`}?
+          </ThemedText>
 
-        {profiles.map((p) => {
-          const t = resolveGoalSpec(p.spec, { bodyWeightKg });
-          const selected = day.profileId === p.id;
-          return (
-            <Pressable
-              key={p.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+          {profiles.map((p) => {
+            const t = resolveGoalSpec(p.spec, { bodyWeightKg });
+            const selected = day.profileId === p.id;
+            return (
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  setDayProfile(db, date, p.id);
+                  router.back();
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    borderColor: selected ? theme.accent : 'transparent',
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
+                  <ThemedText style={styles.emoji}>{p.emoji}</ThemedText>
+                </View>
+                <View style={styles.flex}>
+                  <ThemedText type="headline">{p.name}</ThemedText>
+                  <ThemedText type="footnote" themeColor="textSecondary">
+                    {formatNumber(t.energyKcal)} kcal · P {t.protein} g · K {t.carbs} g · F {t.fat} g
+                  </ThemedText>
+                </View>
+                {selected ? (
+                  <ThemedText type="headline" style={{ color: theme.accentText }}>
+                    ✓
+                  </ThemedText>
+                ) : null}
+              </Pressable>
+            );
+          })}
+
+          <View style={styles.section}>
+            <ThemedText type="headline">Nur für diesen Tag anpassen</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Zusätzliche oder weniger Kalorien – die Differenz wird über das flexible Makro (meist Kohlenhydrate)
+              ausgeglichen.
+            </ThemedText>
+            <View style={styles.chips}>
+              {DELTAS.map((d) => (
+                <Chip
+                  key={d}
+                  label={d === 0 ? '±0' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`}
+                  selected={day.energyDeltaKcal === d}
+                  onPress={() => setDayEnergyDelta(db, date, d)}
+                />
+              ))}
+            </View>
+          </View>
+
+          {hasOverride ? (
+            <Button
+              variant="ghost"
+              title="Zurück zum Wochenplan"
               onPress={() => {
-                setDayProfile(db, date, p.id);
+                resetDay(db, date);
                 router.back();
               }}
-              style={({ pressed }) => [
-                styles.row,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: selected ? theme.accent : 'transparent',
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}>
-              <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
-                <ThemedText style={styles.emoji}>{p.emoji}</ThemedText>
-              </View>
-              <View style={styles.flex}>
-                <ThemedText type="headline">{p.name}</ThemedText>
-                <ThemedText type="footnote" themeColor="textSecondary">
-                  {formatNumber(t.energyKcal)} kcal · P {t.protein} g · K {t.carbs} g · F {t.fat} g
-                </ThemedText>
-              </View>
-              {selected ? <ThemedText type="headline" style={{ color: theme.accentText }}>✓</ThemedText> : null}
-            </Pressable>
-          );
-        })}
-
-        <View style={styles.section}>
-          <ThemedText type="headline">Nur für diesen Tag anpassen</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Zusätzliche oder weniger Kalorien – die Differenz wird über das flexible Makro (meist Kohlenhydrate)
-            ausgeglichen.
-          </ThemedText>
-          <View style={styles.chips}>
-            {DELTAS.map((d) => (
-              <Chip
-                key={d}
-                label={d === 0 ? '±0' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`}
-                selected={day.energyDeltaKcal === d}
-                onPress={() => setDayEnergyDelta(db, date, d)}
-              />
-            ))}
-          </View>
-        </View>
-
-        {hasOverride ? (
-          <Button
-            variant="ghost"
-            title="Zurück zum Wochenplan"
-            onPress={() => {
-              resetDay(db, date);
-              router.back();
-            }}
-          />
-        ) : null}
-      </ScrollView>
+            />
+          ) : null}
+        </ScrollView>
+      </ScreenTransition>
     </ThemedView>
   );
 }

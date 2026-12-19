@@ -1,16 +1,21 @@
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Animated, Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { ThemedText } from '@/components/themed-text';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Tab-Leiste fürs Web, nach Apples Vorgaben für Tab-Leisten:
  * schwebt über dem Inhalt, Symbol über kurzer Beschriftung, nur zur Navigation,
  * Akzentfarbe nur für den gewählten Tab. Glas-Optik und Fallbacks stehen in global.css (#nt-tabbar).
+ *
+ * Bewegung (kurz, unterbrechbar, bei „Bewegung reduzieren“ aus):
+ * - Die Auswahl-Kapsel gleitet mit einer Feder zum gewählten Tab.
+ * - Ein Tab gibt beim Antippen leicht nach (wie Glas unter dem Finger).
+ * - Das Symbol des neu gewählten Tabs hüpft einmal kurz.
  */
 export default function AppTabs() {
   return (
@@ -32,41 +37,146 @@ export default function AppTabs() {
 
 type IconName = 'diary' | 'profiles';
 
+/** Tabs melden ihre Position und ob sie gewählt sind, damit die Kapsel weiß, wohin sie gleiten soll. */
+const TabLayoutContext = createContext<{
+  report: (name: IconName, layout: LayoutRectangle) => void;
+  focus: (name: IconName) => void;
+} | null>(null);
+
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
   Pick<ComponentProps<typeof Pressable>, 'ref'> & { icon: IconName };
 
-export function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
+export function TabButton({ children, isFocused, icon, onPressIn, onPressOut, ...props }: TabButtonProps) {
   const theme = useTheme();
+  const ctx = useContext(TabLayoutContext);
+  const reduceMotion = useReduceMotion();
+  const press = useState(() => new Animated.Value(1))[0];
+  const bounce = useState(() => new Animated.Value(1))[0];
+  const wasFocused = useRef(isFocused);
   const color = isFocused ? theme.accentText : theme.text;
+
+  useEffect(() => {
+    if (isFocused) ctx?.focus(icon);
+    // Nur beim Wechsel auf diesen Tab hüpfen, nicht beim ersten Anzeigen
+    if (isFocused && !wasFocused.current && !reduceMotion) {
+      bounce.setValue(0.82);
+      Animated.spring(bounce, {
+        toValue: 1,
+        speed: 22,
+        bounciness: 12,
+        useNativeDriver: false,
+      }).start();
+    }
+    wasFocused.current = isFocused;
+  }, [isFocused, icon, ctx, reduceMotion, bounce]);
+
+  const animatePress = (to: number) => {
+    if (reduceMotion) return;
+    Animated.spring(press, {
+      toValue: to,
+      speed: 40,
+      bounciness: 6,
+      useNativeDriver: false,
+    }).start();
+  };
+
   return (
     <Pressable
       {...props}
       role="tab"
       aria-selected={!!isFocused}
       accessibilityState={{ selected: !!isFocused }}
-      style={({ pressed }) => [
-        styles.tab,
-        { backgroundColor: isFocused ? theme.fill : 'transparent', opacity: pressed ? 0.6 : 1 },
-      ]}>
-      <TabIcon name={icon} color={color} />
-      <ThemedText style={[styles.label, { color }]} numberOfLines={1}>
-        {children}
-      </ThemedText>
+      onLayout={(e) => ctx?.report(icon, e.nativeEvent.layout)}
+      onPressIn={(e) => {
+        animatePress(0.9);
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        animatePress(1);
+        onPressOut?.(e);
+      }}
+      style={styles.tab}>
+      <Animated.View style={[styles.tabInner, { transform: [{ scale: press }] }]}>
+        <Animated.View style={{ transform: [{ scale: bounce }] }}>
+          <TabIcon name={icon} color={color} />
+        </Animated.View>
+        <Animated.Text style={[styles.label, { color }]} numberOfLines={1}>
+          {children}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
+export function CustomTabList({ children, ...props }: TabListProps) {
+  const theme = useTheme();
   // Abstand zur Home-Leiste des iPhones, wenn die App vom Home-Bildschirm gestartet wird
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, 12);
+  const reduceMotion = useReduceMotion();
+
+  const [layouts, setLayouts] = useState<Partial<Record<IconName, LayoutRectangle>>>({});
+  const [focused, setFocused] = useState<IconName | null>(null);
+  const x = useState(() => new Animated.Value(0))[0];
+  const width = useState(() => new Animated.Value(0))[0];
+  const placed = useRef(false);
+
+  const [ctx] = useState(() => ({
+    report: (name: IconName, layout: LayoutRectangle) =>
+      setLayouts((prev) =>
+        prev[name]?.x === layout.x && prev[name]?.width === layout.width ? prev : { ...prev, [name]: layout },
+      ),
+    focus: (name: IconName) => setFocused(name),
+  }));
+
+  const target = focused ? layouts[focused] : undefined;
+  useEffect(() => {
+    if (!target) return;
+    if (!placed.current || reduceMotion) {
+      // Erste Platzierung (und bei „Bewegung reduzieren“): ohne Animation
+      x.setValue(target.x);
+      width.setValue(target.width);
+      placed.current = true;
+      return;
+    }
+    // Feder statt fester Dauer: lässt sich jederzeit von einem neuen Antippen übernehmen
+    Animated.parallel([
+      Animated.spring(x, {
+        toValue: target.x,
+        speed: 16,
+        bounciness: 7,
+        useNativeDriver: false,
+      }),
+      Animated.spring(width, {
+        toValue: target.width,
+        speed: 16,
+        bounciness: 7,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [target, reduceMotion, x, width]);
+
   return (
-    <>
+    <TabLayoutContext.Provider value={ctx}>
       <View nativeID="nt-tabbar-edge" pointerEvents="none" style={[styles.edge, { height: bottom + 96 }]} />
       <View style={[styles.dock, { bottom }]} pointerEvents="box-none">
-        <View {...props} nativeID="nt-tabbar" role="tablist" style={styles.bar} />
+        <View {...props} nativeID="nt-tabbar" role="tablist" style={styles.bar}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pill,
+              {
+                backgroundColor: theme.fill,
+                opacity: target ? 1 : 0,
+                width,
+                transform: [{ translateX: x }],
+              },
+            ]}
+          />
+          {children}
+        </View>
       </View>
-    </>
+    </TabLayoutContext.Provider>
   );
 }
 
@@ -103,12 +213,12 @@ const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   dock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { flexDirection: 'row', padding: 4, gap: 2, borderRadius: 999 },
-  tab: {
-    minWidth: 104,
-    minHeight: 54,
+  pill: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 999 },
+  tab: { minWidth: 104, minHeight: 54, borderRadius: 999 },
+  tabInner: {
+    flex: 1,
     paddingHorizontal: 18,
     paddingVertical: 5,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 1,
