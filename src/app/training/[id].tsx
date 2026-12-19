@@ -8,11 +8,11 @@ import { LineChart, ZoneBars } from '@/components/ui/charts';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, Chip, formatNumber, Section, TextField } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { assessTraining, ClaudeError } from '@/ai/claude';
+import { AiError, assessTraining, useAi } from '@/ai';
 import { deleteTraining, setAssessment, trainingsQuery, updateTraining } from '@/data/trainings';
 import { db } from '@/db/client';
 import { formatDuration, SPORT_INFO, SPORTS } from '@/domain/training';
-import { useLocalValue, useTraining } from '@/hooks/use-training';
+import { useTraining } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -32,7 +32,7 @@ export default function TrainingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTraining(id);
   const theme = useTheme();
-  const apiKey = useLocalValue('anthropicApiKey');
+  const ai = useAi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -55,9 +55,9 @@ export default function TrainingDetailScreen() {
       const history = trainingsQuery(db, t.sport)
         .all()
         .filter((h) => h.id !== t.id && h.startedAt < t.startedAt);
-      setAssessment(db, t.id, await assessTraining(apiKey ?? '', t, history));
+      setAssessment(db, t.id, await assessTraining(t, history));
     } catch (e) {
-      setError(e instanceof ClaudeError ? e.message : `Unerwarteter Fehler: ${(e as Error).message}`);
+      setError(e instanceof AiError ? e.message : `Unerwarteter Fehler: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -99,11 +99,11 @@ export default function TrainingDetailScreen() {
           </Section>
 
           <Section
-            title="Einschätzung von Claude"
+            title={`Einschätzung von ${ai.name}`}
             footer={
               t.assessment
                 ? `Erstellt am ${new Date(t.assessment.createdAt).toLocaleDateString('de-DE')}. Vergleicht mit deinen früheren ${info.label}-Einheiten.`
-                : 'Claude bewertet Belastung und HF-Verlauf und vergleicht mit deinen früheren Einheiten (ein paar Cent pro Einschätzung).'
+                : 'Die KI bewertet Belastung und HF-Verlauf und vergleicht mit deinen früheren Einheiten.'
             }>
             {t.assessment ? (
               <View style={styles.assessment}>
@@ -121,16 +121,18 @@ export default function TrainingDetailScreen() {
                 </View>
               </View>
             ) : null}
-            {apiKey ? (
+            {ai.provider ? (
               <Button
-                title={busy ? 'Claude schaut es sich an …' : t.assessment ? 'Neu einschätzen' : 'Training einschätzen'}
+                title={
+                  busy ? `${ai.name} schaut es sich an …` : t.assessment ? 'Neu einschätzen' : 'Training einschätzen'
+                }
                 variant={t.assessment ? 'secondary' : 'primary'}
                 onPress={assess}
                 disabled={busy}
                 icon={busy ? <ActivityIndicator color={t.assessment ? theme.accentText : theme.onAccent} /> : undefined}
               />
             ) : (
-              <Button title="Claude einrichten" variant="secondary" onPress={() => router.push('/claude-settings')} />
+              <Button title="KI einrichten" variant="secondary" onPress={() => router.push('/ai-settings')} />
             )}
             {error ? <Banner>{error}</Banner> : null}
           </Section>

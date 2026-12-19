@@ -7,11 +7,10 @@ import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, NumberField, parseNumber, Section, Segmented, TextField } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { ClaudeError, readNutritionLabel } from '@/ai/claude';
+import { AiError, readNutritionLabel, useAi } from '@/ai';
 import { createUserFood } from '@/data/foods';
 import { db } from '@/db/client';
 import type { NutrientKey, NutrientMap } from '@/domain/nutrients';
-import { useLocalValue } from '@/hooks/use-training';
 import { pickLabelImage } from '@/lib/pick-image';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -30,7 +29,7 @@ const fmt = (v: number | null | undefined) => (v == null ? '' : String(Math.roun
 
 /**
  * Produkt anlegen, wenn ein Barcode nicht in der Datenbank steht – einmal pro Produkt.
- * Am schnellsten: Nährwerttabelle fotografieren, Claude liest die Werte ab.
+ * Am schnellsten: Nährwerttabelle fotografieren, die KI liest die Werte ab.
  */
 export default function FoodNewScreen() {
   const params = useLocalSearchParams<{
@@ -41,7 +40,7 @@ export default function FoodNewScreen() {
     meal?: string;
   }>();
   const theme = useTheme();
-  const apiKey = useLocalValue('anthropicApiKey');
+  const ai = useAi();
   const [name, setName] = useState(params.name ?? '');
   const [brand, setBrand] = useState(params.brand ?? '');
   const [baseUnit, setBaseUnit] = useState<'g' | 'ml'>('g');
@@ -56,7 +55,7 @@ export default function FoodNewScreen() {
       const img = await pickLabelImage();
       if (!img) return;
       setBusy(true);
-      const r = await readNutritionLabel(apiKey ?? '', img);
+      const r = await readNutritionLabel(img);
       if (r.name && !name) setName(r.name);
       if (r.brand && !brand) setBrand(r.brand);
       setBaseUnit(r.baseUnit);
@@ -64,7 +63,7 @@ export default function FoodNewScreen() {
       if (r.servingAmount) setServing({ label: r.servingLabel ?? '1 Portion', amount: fmt(r.servingAmount) });
       setMsg({ tone: 'info', text: 'Werte übernommen – bitte kurz mit der Packung vergleichen.' });
     } catch (e) {
-      setMsg({ tone: 'warning', text: e instanceof ClaudeError ? e.message : (e as Error).message });
+      setMsg({ tone: 'warning', text: e instanceof AiError ? e.message : (e as Error).message });
     } finally {
       setBusy(false);
     }
@@ -105,14 +104,14 @@ export default function FoodNewScreen() {
 
           <Section
             footer={
-              apiKey
-                ? 'Foto der Nährwerttabelle aufnehmen – Claude liest die Werte pro 100 g ab (ein paar Cent).'
-                : 'Mit Claude (Profile → Claude) kannst du die Nährwerttabelle einfach fotografieren.'
+              ai.provider
+                ? `Foto der Nährwerttabelle aufnehmen – ${ai.name} liest die Werte pro 100 g ab.`
+                : 'Mit einer KI (Profile → KI, Gemini ist kostenlos) kannst du die Nährwerttabelle einfach fotografieren.'
             }>
             <Button
-              title={busy ? 'Claude liest ab …' : 'Nährwerttabelle fotografieren'}
+              title={busy ? `${ai.name} liest ab …` : 'Nährwerttabelle fotografieren'}
               onPress={scanLabel}
-              disabled={busy || !apiKey}
+              disabled={busy || !ai.provider}
               icon={busy ? <ActivityIndicator color={theme.onAccent} /> : undefined}
             />
           </Section>

@@ -63,7 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
           <Stack.Screen name="describe-day" options={{ presentation: 'modal', title: 'Trainingstag beschreiben' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
-          <Stack.Screen name="claude-settings" options={{ title: 'Claude' }} />
+          <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
           <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
           <Stack.Screen name="sport/[sport]" options={{ title: 'Sportart' }} />
         </Stack>

@@ -22,15 +22,15 @@ import { setWeight } from '@/data/weights';
 import { db } from '@/db/client';
 import { ISO_WEEKDAYS, todayKey, WEEKDAY_SHORT_DE } from '@/domain/dates';
 import { describeWarning, resolveGoalSpec } from '@/domain/goals';
+import { useAi } from '@/ai';
 import { useBodyWeight, useProfiles } from '@/hooks/use-day';
-import { useLocalValue } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function ProfilesScreen() {
   const { active, settings } = useProfiles();
   const weight = useBodyWeight(todayKey());
   const theme = useTheme();
-  const apiKey = useLocalValue('anthropicApiKey');
+  const ai = useAi();
   const [weightText, setWeightText] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
 
@@ -166,19 +166,19 @@ export default function ProfilesScreen() {
               </Pressable>
             </Section>
 
-            {/* Claude */}
+            {/* KI */}
             <Section
-              title="Claude"
-              footer="Wertet Tagesbeschreibungen aus und schätzt Trainings ein. Nutzt deinen eigenen API-Schlüssel.">
+              title="KI"
+              footer="Wertet Tagesbeschreibungen aus, schätzt Trainings ein und liest Nährwerttabellen ab. Gemini ist kostenlos.">
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.push('/claude-settings')}
+                onPress={() => router.push('/ai-settings')}
                 style={({ pressed }) => [styles.linkRow, { opacity: pressed ? 0.6 : 1 }]}>
                 <ThemedText type="headline" style={styles.flex}>
                   API-Schlüssel & Herzfrequenz
                 </ThemedText>
                 <ThemedText type="footnote" themeColor="textSecondary">
-                  {apiKey ? 'eingerichtet' : 'nicht eingerichtet'}
+                  {ai.provider ? ai.name : 'nicht eingerichtet'}
                 </ThemedText>
                 <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
               </Pressable>

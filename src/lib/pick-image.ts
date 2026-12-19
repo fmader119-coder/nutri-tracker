@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 
-import type { LabelImage } from '@/ai/claude';
+import type { LabelImage } from '@/ai/tasks';
 
 /** iOS/Android: Bild wählen und als Base64 liefern. */
 export async function pickLabelImage(): Promise<LabelImage | null> {

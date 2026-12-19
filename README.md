@@ -31,15 +31,17 @@ schwebende Tab-Leiste mit Glas-Effekt. Der vorherige Stand liegt im Branch `desi
 - **Barcode zuerst:** „+“ öffnet direkt den Scanner (EAN-13/-8, UPC). Gefundene Produkte kommen aus [Open Food Facts](https://world.openfoodfacts.org) und werden lokal gespeichert – beim nächsten Mal auch offline.
 - Im Web (iPhone/Safari) erkennt ZXing als WebAssembly die Codes; die Datei wird mit der App ausgeliefert (kein CDN).
 - Darunter: Suche (lokal + Open Food Facts), zuletzt verwendet, Barcode eintippen.
-- **Unbekannter Barcode:** Produkt einmal anlegen – optional per Foto der Nährwerttabelle (Claude liest die Werte). Danach wird der Barcode sofort erkannt.
+- **Unbekannter Barcode:** Produkt einmal anlegen – optional per Foto der Nährwerttabelle (die KI liest die Werte). Danach wird der Barcode sofort erkannt.
 - **Selbst eintragen** (nur kcal/Makros) bleibt als Ausnahme.
 
-## Training, Waage & Claude
+## Training, Waage & KI
 
 - **Trainingstage:** Vorlagen wie „Klettern vormittags + Kraft nachmittags“ (und umgekehrt), Bouldern, Kraft. Basis ist das Standardprofil (Ruhetag), der geschätzte Mehrverbrauch kommt als kcal-Anpassung dazu.
 - **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h.
 - **FIT-Upload** (Suunto, Garmin …) mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
-- **Claude** (eigener Anthropic-API-Schlüssel, nur auf dem Gerät gespeichert): wandelt eine Tagesbeschreibung in Einheiten um und schätzt Trainings ein. Modell `claude-opus-5-5`, strukturierte Ausgabe, serverseitige Fallbacks aktiv.
+- **KI** (Profile → KI; Schlüssel nur auf dem Gerät gespeichert): wandelt eine Tagesbeschreibung in Einheiten um, schätzt Trainings ein und liest Nährwerttabellen ab.
+  - **Gemini (Standard, kostenlos):** Schlüssel in [Google AI Studio](https://aistudio.google.com/apikey) erstellen. Die App wählt beim Speichern automatisch das neueste verfügbare Flash-Modell. Kostenloses Kontingent mit Tageslimits; Google kann Eingaben im Gratis-Kontingent zur Produktverbesserung nutzen.
+  - **Claude (optional, kostenpflichtig):** eigener Anthropic-Schlüssel, Modell `claude-opus-5-5`, serverseitige Fallbacks aktiv.
 - **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import unter Profile → Körpergewicht.
 
 ## Entwickeln

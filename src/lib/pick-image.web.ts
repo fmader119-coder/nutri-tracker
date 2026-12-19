@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 
-import type { LabelImage } from '@/ai/claude';
+import type { LabelImage } from '@/ai/tasks';
 
 const MAX_EDGE = 1568; // größere Bilder verkleinert die API ohnehin
 

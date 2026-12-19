@@ -1,5 +1,5 @@
 import { dayPlanQuery } from '@/data/day-plans';
-import { localQuery } from '@/data/local';
+import { localQuery, type LocalKey } from '@/data/local';
 import { rowToTemplate, templatesQuery, trainingQuery, trainingsForDateQuery, trainingsQuery } from '@/data/trainings';
 import { db } from '@/db/client';
 import { useLiveQuery } from '@/db/live';
@@ -35,6 +35,6 @@ export function useTrainingRates() {
   return personalRates(useTrainings());
 }
 
-export function useLocalValue(key: 'anthropicApiKey' | 'maxHr') {
+export function useLocalValue(key: LocalKey) {
   return useLiveQuery(() => localQuery(db, key).get(), [syncState])?.value ?? null;
 }

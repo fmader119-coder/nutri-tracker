@@ -8,13 +8,13 @@ import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, formatNumber, Section, Segmented, Separator } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { ClaudeError, describeTrainingDay, type ParsedDay } from '@/ai/claude';
+import { AiError, describeTrainingDay, useAi, type ParsedDay } from '@/ai';
 import { setDayTraining } from '@/data/day-plans';
 import { db } from '@/db/client';
 import { isDateKey, todayKey } from '@/domain/dates';
 import { estimateDay, INTENSITIES, INTENSITY_LABEL, type Intensity } from '@/domain/training';
 import { useBodyWeight } from '@/hooks/use-day';
-import { useLocalValue, useTemplates, useTrainingRates } from '@/hooks/use-training';
+import { useTemplates, useTrainingRates } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
 
 const EXAMPLES = [
@@ -27,7 +27,7 @@ export default function DescribeDayScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
   const date = params.date && isDateKey(params.date) ? params.date : todayKey();
   const theme = useTheme();
-  const apiKey = useLocalValue('anthropicApiKey');
+  const ai = useAi();
   const templates = useTemplates();
   const weight = useBodyWeight(date);
   const rates = useTrainingRates();
@@ -40,9 +40,9 @@ export default function DescribeDayScreen() {
     setBusy(true);
     setError(null);
     try {
-      setParsed(await describeTrainingDay(apiKey ?? '', text, { templates }));
+      setParsed(await describeTrainingDay(text, { templates }));
     } catch (e) {
-      setError(e instanceof ClaudeError ? e.message : `Unerwarteter Fehler: ${(e as Error).message}`);
+      setError(e instanceof AiError ? e.message : `Unerwarteter Fehler: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -68,9 +68,9 @@ export default function DescribeDayScreen() {
     <ThemedView style={styles.flex}>
       <ScreenTransition kind="modal">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {!apiKey ? (
-            <Section footer="Claude versteht deine Beschreibung. Dafür brauchst du einen eigenen API-Schlüssel – er bleibt nur auf diesem Gerät.">
-              <Button title="Claude einrichten" onPress={() => router.push('/claude-settings')} />
+          {!ai.provider ? (
+            <Section footer="Die KI versteht deine Beschreibung. Dafür brauchst du einen API-Schlüssel – mit Gemini kostenlos. Er bleibt nur auf diesem Gerät.">
+              <Button title="KI einrichten" onPress={() => router.push('/ai-settings')} />
             </Section>
           ) : null}
 
@@ -97,9 +97,9 @@ export default function DescribeDayScreen() {
               ))}
             </View>
             <Button
-              title={busy ? 'Claude denkt nach …' : 'Auswerten'}
+              title={busy ? `${ai.name} denkt nach …` : 'Auswerten'}
               onPress={analyze}
-              disabled={busy || !text.trim() || !apiKey}
+              disabled={busy || !text.trim() || !ai.provider}
               icon={busy ? <ActivityIndicator color={theme.onAccent} /> : undefined}
             />
             {error ? <Banner>{error}</Banner> : null}

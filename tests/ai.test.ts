@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as z from 'zod/v4';
+
+import { geminiAsk, rankFlashModels, toGeminiSchema } from '@/ai/gemini';
+import { AiError } from '@/ai/tasks';
+
+describe('rankFlashModels', () => {
+  it('nimmt das neueste stabile Flash-Modell zuerst', () => {
+    expect(
+      rankFlashModels([
+        'models/gemini-2.5-flash',
+        'models/gemini-3.5-flash-preview-11-2026',
+        'models/gemini-3-flash',
+        'models/gemini-2.5-pro',
+        'models/gemini-2.5-flash-lite',
+        'models/text-embedding-004',
+      ]),
+    ).toEqual(['gemini-3-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-preview-11-2026']);
+  });
+});
+
+describe('toGeminiSchema', () => {
+  it('entfernt $schema und behält die Struktur', () => {
+    const s = toGeminiSchema(z.object({ a: z.number(), b: z.string().nullable() }));
+    expect(s.$schema).toBeUndefined();
+    expect(s.type).toBe('object');
+    expect(s.required).toEqual(['a', 'b']);
+  });
+});
+
+describe('geminiAsk', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const respond = (body: unknown, status = 200) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
+      ),
+    );
+  const schema = z.object({ kcal: z.number() });
+  const opts = { system: 's', prompt: 'p', schema, effort: 'low' as const, maxTokens: 100 };
+
+  it('liefert das geprüfte JSON', async () => {
+    respond({ candidates: [{ content: { role: 'model', parts: [{ text: '{"kcal": 250}' }] }, finishReason: 'STOP' }] });
+    await expect(geminiAsk('k', 'gemini-2.5-flash')(opts)).resolves.toEqual({ kcal: 250 });
+  });
+
+  it('meldet Schema-Verstöße als AiError', async () => {
+    respond({
+      candidates: [{ content: { role: 'model', parts: [{ text: '{"kcal": "viel"}' }] }, finishReason: 'STOP' }],
+    });
+    await expect(geminiAsk('k', 'm')(opts)).rejects.toBeInstanceOf(AiError);
+  });
+
+  it('übersetzt das aufgebrauchte Gratis-Kontingent', async () => {
+    respond({ error: { code: 429, message: 'quota', status: 'RESOURCE_EXHAUSTED' } }, 429);
+    await expect(geminiAsk('k', 'm')(opts)).rejects.toThrow(/Gratis-Kontingent/);
+  });
+});
