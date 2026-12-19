@@ -62,7 +62,13 @@ const head = [
   // Browser-Leisten (Safari, Chrome) in der Hintergrundfarbe der App statt im Akzent-Türkis
   `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">`,
   `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">`,
-  `<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('${base}/sw.js',{scope:'${scope}'}).catch(function(e){console.warn('Service Worker nicht registriert',e)})})}</script>`,
+  // Updates: beim Zurückkehren in die App nach einer neuen Version fragen; übernimmt ein neuer
+  // Service Worker, einmal neu laden (nicht beim allerersten Installieren).
+  `<script>if('serviceWorker' in navigator){var sw=navigator.serviceWorker,had=!!sw.controller,re=false;` +
+    `sw.addEventListener('controllerchange',function(){if(had&&!re){re=true;location.reload()}});` +
+    `addEventListener('load',function(){sw.register('${base}/sw.js',{scope:'${scope}'}).then(function(r){` +
+    `document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){})})` +
+    `}).catch(function(e){console.warn('Service Worker nicht registriert',e)})})}</script>`,
 ].join('\n');
 const indexPath = join(dist, 'index.html');
 let html = readFileSync(indexPath, 'utf8');
