@@ -13,6 +13,7 @@ import type { DaySnapshot } from '@/domain/day-plan';
 import type { BaseUnit, Meal, Serving } from '@/domain/diary';
 import type { GoalSpec } from '@/domain/goals';
 import type { NutrientMap } from '@/domain/nutrients';
+import type { DayTraining, PlannedSession, Sport } from '@/domain/training';
 
 const syncColumns = {
   createdAt: integer('created_at').notNull(),
@@ -74,6 +75,8 @@ export const dayPlans = sqliteTable('day_plans', {
   snapshot: text('snapshot', { mode: 'json' }).$type<DaySnapshot>(),
   energyDeltaKcal: integer('energy_delta_kcal').notNull().default(0),
   note: text('note'),
+  /** Geplante Einheiten des Tages (Vorlage oder von Claude), Summe = energyDeltaKcal */
+  training: text('training', { mode: 'json' }).$type<DayTraining>(),
   ...syncColumns,
 });
 
@@ -105,6 +108,55 @@ export const bodyWeights = sqliteTable('body_weights', {
   ...syncColumns,
 });
 
+/** Aufgezeichnete Trainings (FIT-Upload) mit Zusammenfassung und ausgedünnter HF-Kurve. */
+export const trainings = sqliteTable(
+  'trainings',
+  {
+    id: text('id').primaryKey(),
+    date: text('date').notNull(),
+    startedAt: integer('started_at').notNull(),
+    sport: text('sport').$type<Sport>().notNull(),
+    sportRaw: text('sport_raw'),
+    title: text('title'),
+    source: text('source', { enum: ['fit', 'manual'] }).notNull(),
+    durationS: integer('duration_s').notNull(),
+    elapsedS: integer('elapsed_s'),
+    distanceM: real('distance_m'),
+    ascentM: real('ascent_m'),
+    kcalTotal: integer('kcal_total'),
+    kcalNet: integer('kcal_net'),
+    avgHr: integer('avg_hr'),
+    maxHr: integer('max_hr'),
+    zoneMaxHr: integer('zone_max_hr'),
+    zones: text('zones', { mode: 'json' }).$type<number[]>(),
+    trimp: integer('trimp'),
+    hrSeries: text('hr_series', { mode: 'json' }).$type<[number, number][]>(),
+    device: text('device'),
+    note: text('note'),
+    assessment: text('assessment', { mode: 'json' }).$type<TrainingAssessment>(),
+    ...syncColumns,
+  },
+  (t) => [index('trainings_date_idx').on(t.date), index('trainings_sport_idx').on(t.sport, t.startedAt)],
+);
+
+export interface TrainingAssessment {
+  headline: string;
+  summary: string;
+  highlights: string[];
+  nextTime: string;
+  createdAt: number;
+}
+
+/** Vorgefertigte Trainingstage, z. B. „Klettern vormittags + Kraft nachmittags“. */
+export const trainingTemplates = sqliteTable('training_templates', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  emoji: text('emoji').notNull().default('🏋️'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  sessions: text('sessions', { mode: 'json' }).$type<PlannedSession[]>().notNull(),
+  ...syncColumns,
+});
+
 /** Einstellungen als Key-Value (JSON), z. B. Wochenplan und Standardprofil. */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -123,3 +175,5 @@ export type GoalProfileRow = typeof goalProfiles.$inferSelect;
 export type DayPlanRow = typeof dayPlans.$inferSelect;
 export type DiaryEntryRow = typeof diaryEntries.$inferSelect;
 export type BodyWeightRow = typeof bodyWeights.$inferSelect;
+export type TrainingRow = typeof trainings.$inferSelect;
+export type TrainingTemplateRow = typeof trainingTemplates.$inferSelect;

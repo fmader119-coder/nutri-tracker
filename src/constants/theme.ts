@@ -18,6 +18,8 @@ export const Colors = {
     separator: 'rgba(60,60,67,0.18)',
     textSecondary: '#6C6C70',
     accent: '#0D9488',
+    /** Datenfarbe für Diagramme (geprüft: 3:1 zur Karte, Helligkeitsband) */
+    chart: '#0D9488',
     accentText: '#0F766E',
     onAccent: '#FFFFFF',
     accentSoft: '#DDF5F1',
@@ -38,6 +40,7 @@ export const Colors = {
     separator: 'rgba(84,84,88,0.6)',
     textSecondary: '#98989F',
     accent: '#2DD4BF',
+    chart: '#0FA899',
     accentText: '#5EEAD4',
     onAccent: '#00201C',
     accentSoft: '#11332F',

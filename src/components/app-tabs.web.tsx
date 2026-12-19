@@ -26,6 +26,9 @@ export default function AppTabs() {
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="diary">Tagebuch</TabButton>
           </TabTrigger>
+          <TabTrigger name="training" href="/training" asChild>
+            <TabButton icon="training">Training</TabButton>
+          </TabTrigger>
           <TabTrigger name="profiles" href="/profiles" asChild>
             <TabButton icon="profiles">Profile</TabButton>
           </TabTrigger>
@@ -35,7 +38,7 @@ export default function AppTabs() {
   );
 }
 
-type IconName = 'diary' | 'profiles';
+type IconName = 'diary' | 'training' | 'profiles';
 
 /** Tabs melden ihre Position und ob sie gewählt sind, damit die Kapsel weiß, wohin sie gleiten soll. */
 const TabLayoutContext = createContext<{
@@ -180,7 +183,7 @@ export function CustomTabList({ children, ...props }: TabListProps) {
   );
 }
 
-/** Gefüllte Symbole in der Art der SF Symbols „book.fill“ und „slider.horizontal.3“. */
+/** Gefüllte Symbole in der Art der SF Symbols „book.fill“, „dumbbell.fill“ und „slider.horizontal.3“. */
 function TabIcon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={26} height={26} viewBox="0 0 24 24" aria-hidden>
@@ -194,6 +197,14 @@ function TabIcon({ name, color }: { name: IconName; color: string }) {
             fill={color}
             d="M12.75 6.6c1.65-1.2 4.05-1.85 6.75-1.85.41 0 .75.34.75.75v11.5a.75.75 0 0 1-.75.75c-2.6 0-4.9.6-6.75 1.75V6.6z"
           />
+        </>
+      ) : name === 'training' ? (
+        <>
+          <Rect x={1.5} y={9.5} width={3} height={5} rx={1} fill={color} />
+          <Rect x={4.5} y={6.5} width={3.5} height={11} rx={1.2} fill={color} />
+          <Rect x={8} y={11} width={8} height={2} fill={color} />
+          <Rect x={16} y={6.5} width={3.5} height={11} rx={1.2} fill={color} />
+          <Rect x={19.5} y={9.5} width={3} height={5} rx={1} fill={color} />
         </>
       ) : (
         <>

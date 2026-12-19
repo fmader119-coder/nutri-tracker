@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-nativ
 
 import { ThemedText } from '@/components/themed-text';
 import { seedDefaults } from '@/data/seed';
+import { seedTemplates } from '@/data/trainings';
 import { Colors } from '@/constants/theme';
 import { initDb } from '@/db/client';
 
@@ -16,7 +17,14 @@ function navTheme(dark: boolean) {
   const c = Colors[dark ? 'dark' : 'light'];
   return {
     ...base,
-    colors: { ...base.colors, primary: c.accentText, background: c.background, card: c.background, text: c.text, border: c.separator },
+    colors: {
+      ...base.colors,
+      primary: c.accentText,
+      background: c.background,
+      card: c.background,
+      text: c.text,
+      border: c.separator,
+    },
   };
 }
 
@@ -50,6 +58,11 @@ export default function RootLayout() {
           />
           <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Eintrag hinzufügen' }} />
           <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
+          <Stack.Screen name="describe-day" options={{ presentation: 'modal', title: 'Trainingstag beschreiben' }} />
+          <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
+          <Stack.Screen name="claude-settings" options={{ title: 'Claude' }} />
+          <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
+          <Stack.Screen name="sport/[sport]" options={{ title: 'Sportart' }} />
         </Stack>
       )}
     </ThemeProvider>
@@ -63,6 +76,7 @@ function useDatabaseReady() {
     initDb()
       .then((db) => {
         seedDefaults(db);
+        seedTemplates(db);
         setState({ ready: true });
       })
       .catch((error: Error) => setState({ ready: false, error }));

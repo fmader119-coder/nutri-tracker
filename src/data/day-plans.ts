@@ -9,6 +9,7 @@ import {
   type DayPlan,
   type DayTargets,
 } from '@/domain/day-plan';
+import type { DayTraining } from '@/domain/training';
 import type { AppDb } from '@/db/types';
 import { dayPlans, type DayPlanRow } from '@/db/schema';
 
@@ -26,8 +27,33 @@ export function rowToDayPlan(row: DayPlanRow | undefined | null): DayPlan | null
   };
 }
 
-export const dayPlanQuery = (db: AppDb, date: DateKey) =>
-  db.select().from(dayPlans).where(eq(dayPlans.date, date));
+export const dayPlanQuery = (db: AppDb, date: DateKey) => db.select().from(dayPlans).where(eq(dayPlans.date, date));
+
+export function getDayTraining(db: AppDb, date: DateKey): DayTraining | null {
+  const row = dayPlanQuery(db, date).get();
+  return row && !row.deletedAt ? (row.training ?? null) : null;
+}
+
+/**
+ * Trainingstag übernehmen (Vorlage oder von Claude): Basis ist das Ruhetag-/Standardprofil,
+ * der geschätzte Mehrverbrauch der Einheiten kommt als kcal-Anpassung dazu.
+ */
+export function setDayTraining(db: AppDb, date: DateKey, training: DayTraining, now: number = Date.now()): void {
+  const baseId = getSetting(db, 'defaultProfileId');
+  const base = baseId ? getProfile(db, baseId) : undefined;
+  const total = training.sessions.reduce((sum, s) => sum + s.kcal, 0);
+  db.transaction((tx) => {
+    if (base) {
+      upsertDayPlan(tx, date, { profileId: base.id, snapshot: createSnapshot(base, latestWeight(tx, date), now) }, now);
+    }
+    upsertDayPlan(tx, date, { energyDeltaKcal: total, training }, now);
+  });
+}
+
+/** Trainingsplan des Tages entfernen (Anpassung zurück auf 0, Profil bleibt). */
+export function clearDayTraining(db: AppDb, date: DateKey, now: number = Date.now()): void {
+  upsertDayPlan(db, date, { energyDeltaKcal: 0, training: null }, now);
+}
 
 export function getDayPlan(db: AppDb, date: DateKey): DayPlan | null {
   return rowToDayPlan(dayPlanQuery(db, date).get());
@@ -36,7 +62,7 @@ export function getDayPlan(db: AppDb, date: DateKey): DayPlan | null {
 function upsertDayPlan(
   db: AppDb,
   date: DateKey,
-  patch: Partial<Pick<DayPlanRow, 'profileId' | 'snapshot' | 'energyDeltaKcal'>>,
+  patch: Partial<Pick<DayPlanRow, 'profileId' | 'snapshot' | 'energyDeltaKcal' | 'training'>>,
   now: number,
 ): void {
   const existing = getDayPlan(db, date);
@@ -44,6 +70,7 @@ function upsertDayPlan(
     profileId: patch.profileId !== undefined ? patch.profileId : (existing?.profileId ?? null),
     snapshot: patch.snapshot !== undefined ? patch.snapshot : (existing?.snapshot ?? null),
     energyDeltaKcal: patch.energyDeltaKcal ?? existing?.energyDeltaKcal ?? 0,
+    training: patch.training !== undefined ? patch.training : (getDayTraining(db, date) ?? null),
   };
   db.insert(dayPlans)
     .values({ date, ...values, createdAt: now, updatedAt: now })
@@ -84,7 +111,7 @@ export function setDayEnergyDelta(db: AppDb, date: DateKey, deltaKcal: number, n
 /** Zurück zum Wochenplan: Auswahl, Snapshot und Anpassung verwerfen. */
 export function resetDay(db: AppDb, date: DateKey, now: number = Date.now()): void {
   db.update(dayPlans)
-    .set({ profileId: null, snapshot: null, energyDeltaKcal: 0, updatedAt: now, dirty: true })
+    .set({ profileId: null, snapshot: null, energyDeltaKcal: 0, training: null, updatedAt: now, dirty: true })
     .where(eq(dayPlans.date, date))
     .run();
 }

@@ -15,6 +15,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="book.fill" md="menu_book" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="training">
+        <NativeTabs.Trigger.Label>Training</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="dumbbell.fill" md="fitness_center" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="profiles">
         <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="slider.horizontal.3" md="tune" />

@@ -26,6 +26,14 @@ gruppierter grauer Hintergrund mit weißen Karten, großer Titel, Kalorien-Ring 
 schwebende Tab-Leiste mit Glas-Effekt. Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
 `git checkout design-v1 -- src scripts app.json`.
 
+## Training, Waage & Claude
+
+- **Trainingstage:** Vorlagen wie „Klettern vormittags + Kraft nachmittags“ (und umgekehrt), Bouldern, Kraft. Basis ist das Standardprofil (Ruhetag), der geschätzte Mehrverbrauch kommt als kcal-Anpassung dazu.
+- **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h.
+- **FIT-Upload** (Suunto, Garmin …) mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
+- **Claude** (eigener Anthropic-API-Schlüssel, nur auf dem Gerät gespeichert): wandelt eine Tagesbeschreibung in Einheiten um und schätzt Trainings ein. Modell `claude-opus-5-5`, strukturierte Ausgabe, serverseitige Fallbacks aktiv.
+- **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import unter Profile → Körpergewicht.
+
 ## Entwickeln
 
 ```bash

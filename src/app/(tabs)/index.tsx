@@ -15,6 +15,7 @@ import { addDays, formatDayLabel, todayKey } from '@/domain/dates';
 import { MEAL_LABEL_DE, MEALS, type Meal, type Progress } from '@/domain/diary';
 import { describeWarning } from '@/domain/goals';
 import { useDay } from '@/hooks/use-day';
+import { useDayTraining } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
 
 const SOURCE_LABEL = {
@@ -28,6 +29,7 @@ const SOURCE_LABEL = {
 export default function DiaryScreen() {
   const [date, setDate] = useState(todayKey());
   const { day, summary, entries } = useDay(date);
+  const training = useDayTraining(date);
   const theme = useTheme();
   const isToday = date === todayKey();
   const longDate = new Date(`${date}T00:00:00Z`).toLocaleDateString('de-DE', {
@@ -82,12 +84,12 @@ export default function DiaryScreen() {
                     {day.profileName}
                     {day.energyDeltaKcal ? (
                       <ThemedText type="headline" style={{ color: theme.accentText }}>
-                        {`  ${day.energyDeltaKcal > 0 ? '+' : '−'}${Math.abs(day.energyDeltaKcal)} kcal`}
+                        {`  ${day.energyDeltaKcal > 0 ? '+' : '−'}${formatNumber(Math.abs(day.energyDeltaKcal))} kcal`}
                       </ThemedText>
                     ) : null}
                   </ThemedText>
-                  <ThemedText type="footnote" themeColor="textSecondary">
-                    {SOURCE_LABEL[day.source]}
+                  <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
+                    {training ? `Training: ${training.label}` : SOURCE_LABEL[day.source]}
                   </ThemedText>
                 </View>
                 <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
