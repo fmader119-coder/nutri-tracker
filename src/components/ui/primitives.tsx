@@ -13,6 +13,36 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[styles.card, { backgroundColor: theme.backgroundElement }, style]}>{children}</View>;
 }
 
+/** Gruppierter Abschnitt wie in iOS-Listen: kleine Überschrift, Karte, optionaler Hinweistext darunter. */
+export function Section({
+  title,
+  footer,
+  children,
+  style,
+}: PropsWithChildren<{ title?: string; footer?: ReactNode; style?: StyleProp<ViewStyle> }>) {
+  return (
+    <View style={styles.section}>
+      {title ? (
+        <ThemedText type="footnote" themeColor="textSecondary" style={styles.sectionTitle}>
+          {title.toLocaleUpperCase('de-DE')}
+        </ThemedText>
+      ) : null}
+      <Card style={style}>{children}</Card>
+      {footer ? (
+        <ThemedText type="footnote" themeColor="textSecondary" style={styles.sectionFooter}>
+          {footer}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
+/** Haarlinie zwischen Listenzeilen, links eingerückt wie in iOS. */
+export function Separator({ inset = 0 }: { inset?: number }) {
+  const theme = useTheme();
+  return <View style={[styles.separator, { marginLeft: inset, backgroundColor: theme.separator }]} />;
+}
+
 export function ProgressBar({ ratio, color, height = 8 }: { ratio: number; color: ThemeColor; height?: number }) {
   const theme = useTheme();
   const over = ratio > 1.05;
@@ -50,14 +80,14 @@ export function Button({
   const theme = useTheme();
   const bg = {
     primary: theme.accent,
-    secondary: theme.backgroundSelected,
+    secondary: theme.fill,
     ghost: 'transparent',
     danger: 'transparent',
   }[variant];
   const fg = {
-    primary: theme.background,
-    secondary: theme.text,
-    ghost: theme.accent,
+    primary: theme.onAccent,
+    secondary: theme.accentText,
+    ghost: theme.accentText,
     danger: theme.danger,
   }[variant];
   return (
@@ -71,7 +101,7 @@ export function Button({
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
       ]}>
       {icon}
-      <ThemedText type="smallBold" style={{ color: fg }}>
+      <ThemedText type="headline" style={{ color: fg }}>
         {title}
       </ThemedText>
     </Pressable>
@@ -96,15 +126,16 @@ export function Chip({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
+      hitSlop={4}
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.accentSoft : theme.backgroundElement,
+          backgroundColor: selected ? theme.accentSoft : theme.fill,
           borderColor: selected ? theme.accent : 'transparent',
           opacity: pressed ? 0.7 : 1,
         },
       ]}>
-      <ThemedText type="smallBold" style={{ color: selected ? theme.accent : theme.text }}>
+      <ThemedText type="smallBold" style={{ color: selected ? theme.accentText : theme.text }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -122,7 +153,7 @@ export function Segmented<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.segmented, { backgroundColor: theme.backgroundSelected }]}>
+    <View style={[styles.segmented, { backgroundColor: theme.fill }]}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -131,8 +162,8 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, active && { backgroundColor: theme.background }]}>
-            <ThemedText type="small" themeColor={active ? 'text' : 'textSecondary'}>
+            style={[styles.segment, active && [styles.segmentActive, { backgroundColor: theme.backgroundElement }]]}>
+            <ThemedText type={active ? 'smallBold' : 'small'} numberOfLines={1}>
               {o.label}
             </ThemedText>
           </Pressable>
@@ -162,11 +193,11 @@ export function NumberField({
   return (
     <View style={{ gap: Spacing.one, width }}>
       {label ? (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="footnote" themeColor="textSecondary" style={styles.fieldLabel}>
           {label}
         </ThemedText>
       ) : null}
-      <View style={[styles.inputRow, { backgroundColor: theme.backgroundSelected }]}>
+      <View style={[styles.inputRow, { backgroundColor: theme.fill }]}>
         <TextInput
           value={value}
           onChangeText={(t) => onChangeText(t.replace(/[^0-9.,-]/g, ''))}
@@ -201,7 +232,7 @@ export function TextField({
   return (
     <View style={{ gap: Spacing.one }}>
       {label ? (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="footnote" themeColor="textSecondary" style={styles.fieldLabel}>
           {label}
         </ThemedText>
       ) : null}
@@ -210,7 +241,7 @@ export function TextField({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.textSecondary}
-        style={[styles.inputRow, styles.input, { backgroundColor: theme.backgroundSelected, color: theme.text }]}
+        style={[styles.inputRow, styles.input, { backgroundColor: theme.fill, color: theme.text }]}
       />
     </View>
   );
@@ -224,7 +255,7 @@ export function Banner({ children, tone = 'warning' }: PropsWithChildren<{ tone?
         styles.banner,
         { backgroundColor: tone === 'warning' ? theme.warningSoft : theme.accentSoft },
       ]}>
-      <ThemedText type="small" style={{ color: tone === 'warning' ? theme.warning : theme.accent }}>
+      <ThemedText type="small" style={{ color: tone === 'warning' ? theme.warning : theme.accentText }}>
         {children}
       </ThemedText>
     </View>
@@ -242,29 +273,36 @@ export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, padding: Spacing.three, gap: Spacing.two },
+  card: { borderRadius: 22, padding: Spacing.three, gap: Spacing.two, borderCurve: 'continuous' },
+  section: { gap: 6 },
+  sectionTitle: { paddingHorizontal: Spacing.three, letterSpacing: 0.3 },
+  sectionFooter: { paddingHorizontal: Spacing.three },
+  separator: { height: StyleSheet.hairlineWidth },
   track: { width: '100%', borderRadius: 999, overflow: 'hidden' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 14,
+    minHeight: 50,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 999,
   },
-  buttonCompact: { paddingVertical: 6, paddingHorizontal: Spacing.two },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5 },
-  segmented: { flexDirection: 'row', borderRadius: 10, padding: 2 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8 },
+  buttonCompact: { minHeight: 36, paddingHorizontal: Spacing.three },
+  chip: { minHeight: 36, minWidth: 44, borderWidth: 2, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 999 },
+  segmented: { flexDirection: 'row', borderRadius: 12, padding: 3 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 9, paddingHorizontal: 4 },
+  segmentActive: { boxShadow: '0 1px 4px rgba(0,0,0,0.12)' },
+  fieldLabel: { paddingHorizontal: 4 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 46,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     gap: Spacing.one,
   },
-  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 16 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 17 },
   unit: { flexShrink: 0 },
-  banner: { borderRadius: 12, padding: 12 },
+  banner: { borderRadius: 14, padding: 14 },
 });

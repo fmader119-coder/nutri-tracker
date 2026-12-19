@@ -4,7 +4,18 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?:
+    | 'default'
+    | 'title'
+    | 'largeTitle'
+    | 'headline'
+    | 'small'
+    | 'smallBold'
+    | 'footnote'
+    | 'subtitle'
+    | 'link'
+    | 'linkPrimary'
+    | 'code';
   themeColor?: ThemeColor;
 };
 
@@ -14,26 +25,43 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
 }
 
+// Größen orientiert an Apples Textstilen (Body 17, Subheadline 15, Footnote 13, Large Title 34).
 const styles = StyleSheet.create({
   small: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
-    fontWeight: 500,
+    fontWeight: 400,
   },
   smallBold: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
-    fontWeight: 700,
+    fontWeight: 600,
+  },
+  footnote: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: 400,
+  },
+  headline: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: 600,
   },
   default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: 400,
   },
   title: {
     fontSize: 48,
     fontWeight: 600,
     lineHeight: 52,
+  },
+  largeTitle: {
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: 700,
+    letterSpacing: 0.4,
   },
   subtitle: {
     fontSize: 32,

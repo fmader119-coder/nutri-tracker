@@ -5,9 +5,20 @@ import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-nativ
 
 import { ThemedText } from '@/components/themed-text';
 import { seedDefaults } from '@/data/seed';
+import { Colors } from '@/constants/theme';
 import { initDb } from '@/db/client';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Navigationsfarben passend zu den App-Farben (gruppierter Hintergrund, Akzent für Zurück-Pfeile). */
+function navTheme(dark: boolean) {
+  const base = dark ? DarkTheme : DefaultTheme;
+  const c = Colors[dark ? 'dark' : 'light'];
+  return {
+    ...base,
+    colors: { ...base.colors, primary: c.accentText, background: c.background, card: c.background, text: c.text, border: c.separator },
+  };
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -18,7 +29,7 @@ export default function RootLayout() {
   }, [ready, error]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme(colorScheme === 'dark')}>
       {error ? (
         <View style={styles.center}>
           <ThemedText type="smallBold">Datenbank konnte nicht geöffnet werden</ThemedText>
@@ -31,7 +42,7 @@ export default function RootLayout() {
           <ActivityIndicator />
         </View>
       ) : (
-        <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+        <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
             name="day-profile"

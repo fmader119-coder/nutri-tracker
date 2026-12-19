@@ -8,13 +8,11 @@ export default function AppTabs() {
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+    // Systemeigene Tab-Leiste (auf iOS mit Liquid Glass); Akzentfarbe nur für den gewählten Tab
+    <NativeTabs tintColor={colors.accentText} indicatorColor={colors.accentSoft}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Tagebuch</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="menu_book" />
+        <NativeTabs.Trigger.Icon sf="book.fill" md="menu_book" />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="profiles">

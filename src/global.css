@@ -7,3 +7,82 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* ---- NutriTrack (Web): Hintergrund, Tab-Leiste aus „Glas“, Statusleiste ---- */
+:root {
+  --nt-bg: #f2f2f7;
+  --nt-glass: rgba(255, 255, 255, 0.7);
+  --nt-glass-border: rgba(255, 255, 255, 0.75);
+  --nt-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --nt-solid: #ffffff;
+  --nt-solid-border: rgba(60, 60, 67, 0.36);
+  --nt-statusbar: #0d9488;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --nt-bg: #000000;
+    --nt-glass: rgba(44, 44, 46, 0.68);
+    --nt-glass-border: rgba(255, 255, 255, 0.12);
+    --nt-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    --nt-solid: #1c1c1e;
+    --nt-solid-border: rgba(255, 255, 255, 0.36);
+  }
+}
+
+/* Kein heller Rand beim Über-Scrollen und unter der Statusleiste */
+html,
+body {
+  background-color: var(--nt-bg);
+}
+
+/* Tab-Leiste: schwebende Kapsel, darunter scheint der Inhalt unscharf durch */
+#nt-tabbar {
+  background-color: var(--nt-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border: 0.5px solid var(--nt-glass-border);
+  box-shadow: var(--nt-glass-shadow);
+}
+/* Übergang am unteren Rand: Inhalt läuft weich aus, statt hart an die Leiste zu stoßen */
+#nt-tabbar-edge {
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--nt-bg) 75%, transparent));
+}
+/* Weniger Transparenz / mehr Kontrast: undurchsichtige Leiste mit klarer Kante */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #nt-tabbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--nt-solid);
+    border: 1px solid var(--nt-solid-border);
+  }
+  #nt-tabbar-edge {
+    background: none;
+  }
+}
+#nt-tabbar [role='tab'] {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #nt-tabbar [role='tab'] {
+    transition: none;
+  }
+}
+
+/* Vom Home-Bildschirm gestartet ist die Statusleistenschrift auf dem iPhone immer weiß.
+   Im hellen Modus bekommt sie deshalb eine türkise Hinterlegung, die nach unten ausläuft. */
+#nt-statusbar {
+  display: none;
+}
+@media (display-mode: standalone) and (prefers-color-scheme: light) {
+  #nt-statusbar {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(env(safe-area-inset-top) + 10px);
+    z-index: 1000;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--nt-statusbar) calc(100% - 10px), transparent);
+  }
+}

@@ -25,8 +25,8 @@
       "name": "NutriTrack",
       "shortName": "NutriTrack",
       "lang": "de",
-      "themeColor": "#0D9488",
-      "backgroundColor": "#ffffff",
+      "themeColor": "#F2F2F7",
+      "backgroundColor": "#F2F2F7",
       "description": "Ernährungs- und Kalorien-Tracker mit Tagesprofilen"
     },
     "plugins": [

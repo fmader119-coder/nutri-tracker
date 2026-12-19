@@ -56,14 +56,22 @@ const head = [
   `<meta name="mobile-web-app-capable" content="yes">`,
   `<meta name="apple-mobile-web-app-capable" content="yes">`,
   `<meta name="apple-mobile-web-app-title" content="${name}">`,
-  `<meta name="apple-mobile-web-app-status-bar-style" content="default">`,
+  // „default“ zeichnet auf dem iPhone einen weißen Balken über der App. Mit „black-translucent“ liegt die
+  // App unter der Statusleiste und polstert sich per Safe-Area selbst (Hintergrund geht bis ganz oben).
+  `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`,
+  // Browser-Leisten (Safari, Chrome) in der Hintergrundfarbe der App statt im Akzent-Türkis
+  `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">`,
+  `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">`,
   `<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('${base}/sw.js',{scope:'${scope}'}).catch(function(e){console.warn('Service Worker nicht registriert',e)})})}</script>`,
 ].join('\n');
 const indexPath = join(dist, 'index.html');
 let html = readFileSync(indexPath, 'utf8');
 if (!html.includes('rel="manifest"')) {
   html = html
+    .replace(/<meta name="theme-color"[^>]*>\n?/, '')
     .replace('</head>', `${head}\n</head>`)
+    // Hinterlegung für die (dann weiße) Statusleistenschrift im hellen Modus, siehe global.css
+    .replace('<body>', '<body><div id="nt-statusbar" aria-hidden="true"></div>')
     // Inhalte unter die iPhone-Statusleiste/Notch ziehen; die App polstert per Safe-Area selbst
     .replace('shrink-to-fit=no"', 'shrink-to-fit=no, viewport-fit=cover"');
   writeFileSync(indexPath, html);

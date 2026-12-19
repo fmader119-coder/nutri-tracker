@@ -19,6 +19,13 @@ Cloud-Sync optional.
 - Screens: Tagebuch, Tagesprofil-Auswahl inkl. kcal-Anpassung, Schnelleintrag, Profile + Wochenplan + Körpergewicht, Profil-Editor
 - 31 Tests (Vitest), u. a. Repositories gegen die echte Migration (sql.js)
 
+## Design
+
+Die Oberfläche folgt Apples Human Interface Guidelines (Skill `apple-design` unter `.claude/skills/`):
+gruppierter grauer Hintergrund mit weißen Karten, großer Titel, Kalorien-Ring wie im App-Icon und eine
+schwebende Tab-Leiste mit Glas-Effekt. Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
+`git checkout design-v1 -- src scripts app.json`.
+
 ## Entwickeln
 
 ```bash

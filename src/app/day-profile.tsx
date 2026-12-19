@@ -42,25 +42,27 @@ export default function DayProfileSheet() {
               style={({ pressed }) => [
                 styles.row,
                 {
-                  backgroundColor: selected ? theme.accentSoft : theme.backgroundElement,
+                  backgroundColor: theme.backgroundElement,
                   borderColor: selected ? theme.accent : 'transparent',
-                  opacity: pressed ? 0.75 : 1,
+                  opacity: pressed ? 0.7 : 1,
                 },
               ]}>
-              <ThemedText style={styles.emoji}>{p.emoji}</ThemedText>
+              <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
+                <ThemedText style={styles.emoji}>{p.emoji}</ThemedText>
+              </View>
               <View style={styles.flex}>
-                <ThemedText type="smallBold">{p.name}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
+                <ThemedText type="headline">{p.name}</ThemedText>
+                <ThemedText type="footnote" themeColor="textSecondary">
                   {formatNumber(t.energyKcal)} kcal · P {t.protein} g · K {t.carbs} g · F {t.fat} g
                 </ThemedText>
               </View>
-              {selected ? <ThemedText style={{ color: theme.accent }}>✓</ThemedText> : null}
+              {selected ? <ThemedText type="headline" style={{ color: theme.accentText }}>✓</ThemedText> : null}
             </Pressable>
           );
         })}
 
         <View style={styles.section}>
-          <ThemedText type="smallBold">Nur für diesen Tag anpassen</ThemedText>
+          <ThemedText type="headline">Nur für diesen Tag anpassen</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Zusätzliche oder weniger Kalorien – die Differenz wird über das flexible Makro (meist Kohlenhydrate)
             ausgeglichen.
@@ -100,10 +102,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     padding: 12,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    minHeight: 64,
+    borderRadius: 18,
+    borderWidth: 2,
   },
-  emoji: { fontSize: 24, lineHeight: 30 },
+  emojiBadge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 22, lineHeight: 28 },
   section: { gap: Spacing.two, marginTop: Spacing.three },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
