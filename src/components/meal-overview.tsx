@@ -10,9 +10,9 @@ import { MEAL_LABEL_DE, type Meal, type MealProgress, type Progress } from '@/do
 import { useTheme } from '@/hooks/use-theme';
 
 export const MACROS = [
-  { key: 'carbs', label: 'Kohlenhydrate', short: 'Kohlenh.' },
-  { key: 'protein', label: 'Eiweiß', short: 'Eiweiß' },
-  { key: 'fat', label: 'Fett', short: 'Fett' },
+  { key: 'carbs', label: 'Kohlenhydrate', short: 'Kohlenh.', letter: 'K' },
+  { key: 'protein', label: 'Eiweiß', short: 'Eiweiß', letter: 'E' },
+  { key: 'fat', label: 'Fett', short: 'Fett', letter: 'F' },
 ] as const;
 
 /** „ / 150 g“; ohne Ziel (z. B. fehlendes Körpergewicht) nur „ g“ */
@@ -53,6 +53,53 @@ export function EnergyHero({ progress }: { progress: MealProgress }) {
   );
 }
 
+/** Tagesübersicht der Startseite: gleiche Werte wie EnergyHero, aber flach genug für einen Bildschirm. */
+export function DayHero({
+  progress,
+  trainingKcal,
+  compact,
+}: {
+  progress: MealProgress;
+  trainingKcal: number;
+  compact: boolean;
+}) {
+  const { energy } = progress;
+  const rest = Math.round(energy.target - energy.consumed);
+  const over = rest < 0;
+  return (
+    <HeroCard style={styles.dayHero}>
+      <View style={styles.heroRow}>
+        <Ring
+          ratio={energy.ratio}
+          size={compact ? 108 : 132}
+          stroke={compact ? 10 : 12}
+          sweep={0.75}
+          label={`${round(energy.consumed)} von ${round(energy.target)} Kilokalorien gegessen`}>
+          <ThemedText style={[styles.big, compact ? styles.bigCompact : null]}>{round(Math.abs(rest))}</ThemedText>
+          <ThemedText type="footnote" themeColor={over ? 'danger' : 'textSecondary'}>
+            {over ? 'kcal zu viel' : 'kcal übrig'}
+          </ThemedText>
+        </Ring>
+        <View style={[styles.heroMacros, compact ? styles.heroMacrosCompact : null]}>
+          {MACROS.map((m) => (
+            <MacroLine key={m.key} label={m.short} color={m.key} p={progress[m.key]} />
+          ))}
+        </View>
+      </View>
+      <ThemedText type="footnote" themeColor="textSecondary" style={[styles.tabular, styles.center]} numberOfLines={1}>
+        <ThemedText type="footnote" style={styles.strong}>
+          {round(energy.consumed)}
+        </ThemedText>
+        {' von '}
+        <ThemedText type="footnote" style={styles.strong}>
+          {round(energy.target)} kcal
+        </ThemedText>
+        {trainingKcal > 0 ? ` · inkl. ${round(trainingKcal)} fürs Training` : ''}
+      </ThemedText>
+    </HeroCard>
+  );
+}
+
 function MacroLine({ label, color, p }: { label: string; color: 'protein' | 'carbs' | 'fat'; p: Progress }) {
   return (
     <View style={styles.macroLine}>
@@ -86,19 +133,29 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /** Kompakte Zeile für die Startseite: Ring mit Symbol, kcal und die drei Makros. Keine Produkte. */
-export function MealSummary({ meal, progress, count }: { meal: Meal; progress: MealProgress; count: number }) {
+export function MealSummary({
+  meal,
+  progress,
+  count,
+  compact,
+}: {
+  meal: Meal;
+  progress: MealProgress;
+  count: number;
+  compact: boolean;
+}) {
   const theme = useTheme();
   const { energy } = progress;
   return (
     <View style={styles.meal}>
       <Ring
         ratio={energy.ratio}
-        size={62}
-        stroke={6}
+        size={compact ? 48 : 58}
+        stroke={compact ? 5 : 6}
         label={`${MEAL_LABEL_DE[meal]}: ${round(energy.consumed)} von ${round(energy.target)} Kilokalorien`}>
         <MealIcon meal={meal} color={count ? theme.accentText : theme.textSecondary} />
       </Ring>
-      <View style={styles.mealBody}>
+      <View style={[styles.mealBody, compact ? styles.mealBodyCompact : null]}>
         <View style={styles.mealHead}>
           <ThemedText type="headline" style={styles.flex} numberOfLines={1}>
             {MEAL_LABEL_DE[meal]}
@@ -115,12 +172,15 @@ export function MealSummary({ meal, progress, count }: { meal: Meal; progress: M
                 <ProgressBar ratio={progress[m.key].ratio} color={m.key} height={5} />
               </View>
               <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
+                {compact ? `${m.letter} ` : ''}
                 <ThemedText style={styles.tinyStrong}>{round(progress[m.key].consumed)}</ThemedText>
                 {ofTarget(progress[m.key])}
               </ThemedText>
-              <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
-                {m.short}
-              </ThemedText>
+              {compact ? null : (
+                <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
+                  {m.short}
+                </ThemedText>
+              )}
             </View>
           ))}
         </View>
@@ -174,13 +234,18 @@ const styles = StyleSheet.create({
   strong: { fontWeight: 700 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   big: { fontFamily: Fonts.rounded, fontSize: 38, lineHeight: 42, fontWeight: 700, letterSpacing: -0.5 },
+  bigCompact: { fontSize: 30, lineHeight: 33 },
+  dayHero: { paddingVertical: 12, paddingHorizontal: 16, gap: 4 },
+  center: { textAlign: 'center' },
   heroMacros: { flex: 1, minWidth: 0, gap: 14 },
+  heroMacrosCompact: { gap: 8 },
   macroLine: { gap: 6 },
   macroText: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6 },
   heroFoot: { flexDirection: 'row' },
   fact: { flex: 1, alignItems: 'center' },
   meal: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  mealBody: { flex: 1, minWidth: 0, gap: 10 },
+  mealBody: { flex: 1, minWidth: 0, gap: 8 },
+  mealBodyCompact: { gap: 5 },
   mealHead: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   mealKcal: { fontFamily: Fonts.rounded, fontSize: 19, lineHeight: 22, fontWeight: 700 },
   mealMacros: { flexDirection: 'row', gap: 10 },

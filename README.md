@@ -23,7 +23,8 @@ Cloud-Sync optional.
 
 Die Oberfläche folgt Apples Human Interface Guidelines (Skill `apple-design` unter `.claude/skills/`):
 dunkel in Schieferblau (im Hellmodus hellgrau), Karten mit feiner Kante, ein offener Bogen für die Kalorien und eine
-schwebende Tab-Leiste mit Glas-Effekt. Die Startseite zeigt je Mahlzeit nur kcal und Makros gegen das Mahlzeiten-Ziel
+schwebende Tab-Leiste mit Glas-Effekt. Die Startseite passt ohne Scrollen auf einen Bildschirm (auf kleinen Geräten in
+flacher Darstellung) und zeigt je Mahlzeit nur kcal und Makros gegen das Mahlzeiten-Ziel
 (25 / 35 / 30 / 10 % des Tagesziels, `MEAL_SHARE` in `src/domain/diary.ts`); Produkte und Hinzufügen stehen in der
 Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
 `git checkout design-v1 -- src scripts app.json`.
@@ -40,6 +41,17 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
   erlaubt) und Foto als Ausweg. ZXing läuft als WebAssembly und wird mit der App ausgeliefert (kein CDN).
 - **Unbekannter Barcode:** Produkt einmal anlegen – optional per Foto der Nährwerttabelle (die KI liest die Werte). Danach wird der Barcode sofort erkannt.
 - **Selbst eintragen** (nur kcal/Makros) bleibt als Ausnahme.
+
+## Kalender & Trainingsphasen
+
+- **Kalender:** Monatsansicht zum Wechseln des Tages (gemeinsam mit dem Tagebuch); farbige Bänder sind Phasen, Punkte
+  die Einheiten eines Tages.
+- **Trainingsphase** (`training_phases`): Name, Farbe, Zeitraum und ein Wochenplan mit Einheiten (Sportart, Dauer,
+  Intensität, Tageszeit), der sich jede Woche wiederholt. Phasen überschneiden sich nicht.
+- **Tagesziel** in einer Phase = Standardprofil (Ruhetag) + geschätzter Mehrverbrauch der Einheiten dieses Wochentags +
+  eigene Anpassung. Außerhalb der Phasen gilt der Wochenplan der Profile.
+- **Einzelne Tage** lassen sich abweichend festlegen (Vorlage, Beschreibung, trainingsfrei, Profil). Beim ersten Eintrag
+  wird das Ziel eingefroren; eine Planänderung wirkt ab heute, Vergangenes bleibt.
 
 ## Training, Waage & KI
 

@@ -4,14 +4,16 @@
  * Priorität (höchste zuerst):
  *   1. Eingefrorener Snapshot des Tages (Ziele bleiben stabil, auch wenn das Profil später geändert wird)
  *   2. Für den Tag explizit gewähltes Profil
- *   3. Wochenplan (z. B. Mo/Mi/Fr = „1× Training“)
- *   4. Standardprofil
- *   5. Eingebauter Fallback
+ *   3. Trainingsphase im Kalender: Standardprofil (Ruhetag) + Mehrverbrauch der geplanten Einheiten
+ *   4. Wochenplan (z. B. Mo/Mi/Fr = „1× Training“)
+ *   5. Standardprofil
+ *   6. Eingebauter Fallback
  * Zusätzlich kann pro Tag eine kcal-Anpassung (±) gesetzt werden.
  */
 import { addDays, isoWeekday, type DateKey, type IsoWeekday } from './dates';
 import { MACRO_KEYS, resolveGoalSpec, type GoalSpec, type ResolvedTargets } from './goals';
 import { KCAL_PER_G } from './nutrients';
+import { sessionsKcal, type DayTraining } from './training';
 
 export interface GoalProfile {
   id: string;
@@ -31,6 +33,8 @@ export interface DaySnapshot {
   spec: GoalSpec;
   bodyWeightKg?: number;
   takenAt: number;
+  /** true = beim ersten Eintrag eingefroren, false = vom Nutzer für den Tag gewählt */
+  auto?: boolean;
 }
 
 export interface DayPlan {
@@ -40,7 +44,7 @@ export interface DayPlan {
   energyDeltaKcal: number;
 }
 
-export type DayTargetSource = 'snapshot' | 'day' | 'schedule' | 'default' | 'fallback';
+export type DayTargetSource = 'snapshot' | 'day' | 'plan' | 'schedule' | 'default' | 'fallback';
 
 export interface DayTargets {
   date: DateKey;
@@ -67,6 +71,8 @@ export interface ResolveDayInput {
   schedule: WeekSchedule;
   defaultProfileId?: string | null;
   bodyWeightKg?: number;
+  /** Training laut Phase; null = keine Phase an diesem Tag */
+  planned?: DayTraining | null;
 }
 
 const isActive = (p: GoalProfile) => !p.archivedAt;
@@ -78,7 +84,7 @@ export function sortProfiles(profiles: readonly GoalProfile[]): GoalProfile[] {
 /** Welches Profil gilt für den Tag (ohne Snapshot)? */
 export function pickProfile(
   input: Omit<ResolveDayInput, 'bodyWeightKg'>,
-): { profile: GoalProfile; source: Exclude<DayTargetSource, 'snapshot' | 'fallback'> } | null {
+): { profile: GoalProfile; source: Exclude<DayTargetSource, 'snapshot' | 'plan' | 'fallback'> } | null {
   const byId = new Map(input.profiles.map((p) => [p.id, p]));
 
   const explicit = input.dayPlan?.profileId ? byId.get(input.dayPlan.profileId) : undefined;
@@ -114,6 +120,9 @@ export function applyEnergyDelta(spec: GoalSpec, deltaKcal: number): GoalSpec {
   return next;
 }
 
+/** Gilt für den Tag die Trainingsphase? Nicht, wenn schon etwas gewählt oder eingefroren wurde. */
+export const usesPlan = (dayPlan: DayPlan | null | undefined): boolean => !dayPlan?.snapshot && !dayPlan?.profileId;
+
 export function resolveDayTargets(input: ResolveDayInput): DayTargets {
   const delta = input.dayPlan?.energyDeltaKcal ?? 0;
   const snapshot = input.dayPlan?.snapshot;
@@ -132,16 +141,19 @@ export function resolveDayTargets(input: ResolveDayInput): DayTargets {
     };
   }
 
-  const picked = pickProfile(input);
+  // `delta` ist hier nur die eigene Anpassung; das geplante Training kommt dazu
+  const planned = usesPlan(input.dayPlan) ? input.planned : null;
+  const picked = pickProfile(planned ? { ...input, schedule: {} } : input);
   const base = picked?.profile.spec ?? FALLBACK_SPEC;
-  const spec = applyEnergyDelta(base, delta);
+  const total = delta + sessionsKcal(planned?.sessions);
+  const spec = applyEnergyDelta(base, total);
   return {
     date: input.date,
-    source: picked?.source ?? 'fallback',
+    source: planned ? 'plan' : (picked?.source ?? 'fallback'),
     profileId: picked?.profile.id ?? null,
     profileName: picked?.profile.name ?? 'Standard',
     emoji: picked?.profile.emoji ?? '🎯',
-    energyDeltaKcal: delta,
+    energyDeltaKcal: total,
     spec,
     targets: resolveGoalSpec(spec, { bodyWeightKg: input.bodyWeightKg }),
   };
@@ -152,6 +164,7 @@ export function createSnapshot(
   profile: Pick<GoalProfile, 'name' | 'emoji' | 'spec'>,
   bodyWeightKg: number | undefined,
   now: number = Date.now(),
+  auto = false,
 ): DaySnapshot {
   return {
     profileName: profile.name,
@@ -159,6 +172,7 @@ export function createSnapshot(
     spec: structuredCloneSpec(profile.spec),
     bodyWeightKg,
     takenAt: now,
+    auto,
   };
 }
 

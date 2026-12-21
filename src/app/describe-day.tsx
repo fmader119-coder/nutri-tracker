@@ -11,10 +11,10 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { AiError, describeTrainingDay, useAi, type ParsedDay } from '@/ai';
 import { setDayTraining } from '@/data/day-plans';
 import { db } from '@/db/client';
-import { isDateKey, todayKey } from '@/domain/dates';
+import { formatDayLabel, isDateKey, todayKey } from '@/domain/dates';
 import { estimateDay, INTENSITIES, INTENSITY_LABEL, type Intensity } from '@/domain/training';
-import { useBodyWeight } from '@/hooks/use-day';
-import { useTemplates, useTrainingRates } from '@/hooks/use-training';
+import { useBodyWeight, useTrainingRates } from '@/hooks/use-day';
+import { useTemplates } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
 
 const EXAMPLES = [
@@ -74,7 +74,7 @@ export default function DescribeDayScreen() {
             </Section>
           ) : null}
 
-          <Section title="Was steht heute an?">
+          <Section title={`Was steht an? · ${formatDayLabel(date)}`}>
             <TextInput
               value={text}
               onChangeText={setText}

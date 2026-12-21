@@ -35,6 +35,11 @@ export const Colors = {
     heroTo: '#EAF5F6',
     glow: '#BFE3E4',
     accentLight: '#2BB8A8',
+    /** Trainingsphasen (geprüft auf Unterscheidbarkeit bei Farbsehschwäche) */
+    phaseBlue: '#3E63DD',
+    phaseAmber: '#B7791F',
+    phaseViolet: '#8E4EC6',
+    phaseGreen: '#2B8A5B',
   },
   // Schieferblau statt Schwarz: dunkel, aber mit sichtbarer Tiefe (Grund → Karte → Bedienelement).
   dark: {
@@ -66,6 +71,10 @@ export const Colors = {
     glow: '#4F83A8',
     /** helles Ende des Ring-Verlaufs */
     accentLight: '#8BEBD9',
+    phaseBlue: '#5694EE',
+    phaseAmber: '#C98A1E',
+    phaseViolet: '#B078EB',
+    phaseGreen: '#35A574',
   },
 } as const;
 

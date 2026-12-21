@@ -1,123 +1,110 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EnergyHero, MealSummary } from '@/components/meal-overview';
+import { DayHero, MealSummary } from '@/components/meal-overview';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { NavButton } from '@/components/ui/nav-button';
+import { Card } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Glow } from '@/components/ui/surface';
-import { Banner, Card, formatNumber } from '@/components/ui/primitives';
-import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
-import { addDays, formatDayLabel, todayKey } from '@/domain/dates';
+import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { addDays, formatDayLabel, formatLongDate, todayKey } from '@/domain/dates';
 import { MEAL_LABEL_DE, MEALS } from '@/domain/diary';
-import { describeWarning } from '@/domain/goals';
+import { sessionsKcal } from '@/domain/training';
 import { useDay } from '@/hooks/use-day';
-import { useDayTraining } from '@/hooks/use-training';
+import { selectDate, useSelectedDate } from '@/hooks/use-selected-date';
 import { useTheme } from '@/hooks/use-theme';
 
-const SOURCE_LABEL = {
-  snapshot: 'für diesen Tag festgelegt',
-  day: 'für diesen Tag gewählt',
-  schedule: 'laut Wochenplan',
-  default: 'Standardprofil',
-  fallback: 'Standardwerte',
-} as const;
+/** Höhe der schwebenden Tab-Leiste im Web (siehe app-tabs.web.tsx) */
+const WEB_TAB_BAR = 62;
+/** Darunter wird die flache Darstellung genutzt, damit alles ohne Scrollen Platz hat. */
+const ROOMY_HEIGHT = 660;
 
 export default function DiaryScreen() {
-  const [date, setDate] = useState(todayKey());
-  const { day, summary, entries } = useDay(date);
-  const training = useDayTraining(date);
+  const date = useSelectedDate();
+  const { day, training, summary, entries } = useDay(date);
   const theme = useTheme();
-  const isToday = date === todayKey();
-  const longDate = new Date(`${date}T00:00:00Z`).toLocaleDateString('de-DE', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  });
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const bottom =
+    Platform.OS === 'web' ? Math.max(insets.bottom, 12) + WEB_TAB_BAR : Math.max(insets.bottom, BottomTabInset);
+  const warning = day.targets.warnings[0];
+  const compact = height - insets.top - bottom - (warning ? 40 : 0) < ROOMY_HEIGHT;
 
   return (
     <ThemedView style={styles.flex}>
       <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
-          <ScrollView contentContainerStyle={styles.content}>
-            {/* Kopf: großer Titel links, Tagesnavigation rechts */}
+          {/* Füllt genau den Bildschirm; scrollt nur, wenn es wirklich nicht passt (z. B. sehr große Schrift) */}
+          <ScrollView
+            alwaysBounceVertical={false}
+            contentContainerStyle={[
+              styles.content,
+              compact ? styles.contentCompact : null,
+              { paddingBottom: bottom + Spacing.two },
+            ]}>
             <View style={styles.header}>
               <View style={styles.flex}>
-                <ThemedText type="largeTitle" accessibilityRole="header" numberOfLines={1}>
+                <ThemedText
+                  type="largeTitle"
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                  style={compact ? styles.titleCompact : null}>
                   {formatDayLabel(date)}
                 </ThemedText>
                 <View style={styles.subRow}>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {longDate}
+                  <ThemedText type="footnote" themeColor="textSecondary">
+                    {formatLongDate(date)}
                   </ThemedText>
-                  {!isToday ? (
-                    <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setDate(todayKey())}>
-                      <ThemedText type="smallBold" style={{ color: theme.accentText }}>
+                  {date !== todayKey() ? (
+                    <Pressable accessibilityRole="button" hitSlop={12} onPress={() => selectDate(todayKey())}>
+                      <ThemedText type="footnote" style={[styles.bold, { color: theme.accentText }]}>
                         Zu heute
                       </ThemedText>
                     </Pressable>
                   ) : null}
                 </View>
               </View>
-              <View style={styles.navGroup}>
-                <NavButton label="‹" onPress={() => setDate(addDays(date, -1))} a11y="Vorheriger Tag" />
-                <NavButton label="›" onPress={() => setDate(addDays(date, 1))} a11y="Nächster Tag" />
-              </View>
+              <NavButton label="‹" onPress={() => selectDate(addDays(date, -1))} a11y="Vorheriger Tag" />
+              <NavButton label="›" onPress={() => selectDate(addDays(date, 1))} a11y="Nächster Tag" />
             </View>
 
-            {/* Tagesprofil */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Tagesprofil ${day.profileName}, ${SOURCE_LABEL[day.source]}. Ändern`}
-              onPress={() => router.push({ pathname: '/day-profile', params: { date } })}
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-              <Card style={styles.profileRow}>
-                <View style={[styles.emojiBadge, { backgroundColor: theme.accentSoft }]}>
-                  <ThemedText style={styles.emoji}>{day.emoji}</ThemedText>
-                </View>
-                <View style={styles.flex}>
-                  <ThemedText type="headline" numberOfLines={1}>
-                    {day.profileName}
-                    {day.energyDeltaKcal ? (
-                      <ThemedText type="headline" style={{ color: theme.accentText }}>
-                        {`  ${day.energyDeltaKcal > 0 ? '+' : '−'}${formatNumber(Math.abs(day.energyDeltaKcal))} kcal`}
-                      </ThemedText>
-                    ) : null}
-                  </ThemedText>
-                  <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
-                    {training ? `Training: ${training.label}` : SOURCE_LABEL[day.source]}
-                  </ThemedText>
-                </View>
-                <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
-              </Card>
-            </Pressable>
+            {warning ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate('/profiles')}
+                style={[styles.warning, { backgroundColor: theme.warningSoft }]}>
+                <ThemedText type="footnote" numberOfLines={1} style={{ color: theme.warning }}>
+                  {warning.code === 'MISSING_BODY_WEIGHT'
+                    ? 'Körpergewicht fehlt – hier eintragen ›'
+                    : 'Makro-Ziele passen nicht zusammen – prüfen ›'}
+                </ThemedText>
+              </Pressable>
+            ) : null}
 
-            {day.targets.warnings.map((w, i) => (
-              <Banner key={i}>{describeWarning(w)}</Banner>
-            ))}
-
-            <EnergyHero progress={summary} />
+            <DayHero progress={summary} trainingKcal={sessionsKcal(training?.sessions)} compact={compact} />
 
             {/* Mahlzeiten: nur Grundwerte; Produkte und Hinzufügen gibt es in der Mahlzeit selbst */}
-            {MEALS.map((meal) => {
-              const count = entries.filter((e) => e.meal === meal).length;
-              return (
-                <Pressable
-                  key={meal}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${MEAL_LABEL_DE[meal]} öffnen`}
-                  onPress={() => router.push({ pathname: '/meal/[meal]', params: { meal, date } })}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Card style={styles.mealCard}>
-                    <MealSummary meal={meal} progress={summary.byMeal[meal]} count={count} />
-                  </Card>
-                </Pressable>
-              );
-            })}
+            {MEALS.map((meal) => (
+              <Pressable
+                key={meal}
+                accessibilityRole="button"
+                accessibilityLabel={`${MEAL_LABEL_DE[meal]} öffnen`}
+                onPress={() => router.push({ pathname: '/meal/[meal]', params: { meal, date } })}
+                style={({ pressed }) => [styles.meal, { opacity: pressed ? 0.7 : 1 }]}>
+                <Card style={[styles.mealCard, compact ? styles.mealCardCompact : null]}>
+                  <MealSummary
+                    meal={meal}
+                    progress={summary.byMeal[meal]}
+                    count={entries.filter((e) => e.meal === meal).length}
+                    compact={compact}
+                  />
+                </Card>
+              </Pressable>
+            ))}
           </ScrollView>
         </SafeAreaView>
       </ScreenTransition>
@@ -125,38 +112,25 @@ export default function DiaryScreen() {
   );
 }
 
-function NavButton({ label, onPress, a11y }: { label: string; onPress: () => void; a11y: string }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      onPress={onPress}
-      style={({ pressed }) => [styles.navButton, { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 }]}>
-      <ThemedText style={[styles.navLabel, { color: theme.accentText }]}>{label}</ThemedText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  bold: { fontWeight: 700 },
   content: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: TabBarClearance,
-    gap: 14,
+    paddingTop: Spacing.one,
+    gap: 10,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  header: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two, paddingHorizontal: 4, marginBottom: 4 },
+  contentCompact: { gap: 8, paddingTop: 0 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 4 },
+  titleCompact: { fontSize: 26, lineHeight: 30 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  navGroup: { flexDirection: 'row', gap: Spacing.two, paddingBottom: 2 },
-  navButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  navLabel: { fontSize: 26, lineHeight: 30, fontWeight: 500, marginTop: -2 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  emojiBadge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 24, lineHeight: 30 },
-  chevron: { fontSize: 24, lineHeight: 28, fontWeight: 500 },
-  mealCard: { padding: 14 },
+  warning: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
+  // Restliche Höhe gleichmäßig auf die vier Mahlzeiten verteilen
+  meal: { flexGrow: 1, flexShrink: 0, maxHeight: 112 },
+  mealCard: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14 },
+  mealCardCompact: { paddingVertical: 6 },
 });

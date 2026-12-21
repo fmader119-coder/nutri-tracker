@@ -189,7 +189,7 @@ describe('Trainingstage & gespeicherte Trainings', () => {
 
     clearDayTraining(db, DAY);
     expect(resolveDay(db, DAY).targets.energyKcal).toBe(base);
-    expect(getDayTraining(db, DAY)).toBeNull();
+    expect(getDayTraining(db, DAY)?.sessions).toEqual([]);
   });
 
   it('speichert FIT-Trainings, erkennt Duplikate und lernt kcal/min', () => {

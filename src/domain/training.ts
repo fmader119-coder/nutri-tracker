@@ -69,11 +69,15 @@ export interface EstimatedSession extends PlannedSession {
 export interface DayTraining {
   label: string;
   templateId?: string | null;
-  source: 'template' | 'ai' | 'manual';
+  /** plan = aus der Trainingsphase */
+  source: 'template' | 'ai' | 'manual' | 'plan';
   sessions: EstimatedSession[];
   /** Kurze Begründung (z. B. von Claude) */
   rationale?: string;
 }
+
+export const sessionsKcal = (sessions: readonly EstimatedSession[] | undefined): number =>
+  (sessions ?? []).reduce((sum, s) => sum + s.kcal, 0);
 
 export interface TrainingTemplate {
   id: string;

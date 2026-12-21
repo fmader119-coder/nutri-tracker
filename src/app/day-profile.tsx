@@ -17,9 +17,9 @@ const DELTAS = [-300, -200, -100, 0, 100, 200, 300, 500];
 
 export default function DayProfileSheet() {
   const { date = todayKey() } = useLocalSearchParams<{ date: string }>();
-  const { day, dayPlan, profiles, bodyWeightKg } = useDay(date);
+  const { day, dayPlan, training, manualDelta, profiles, bodyWeightKg } = useDay(date);
   const theme = useTheme();
-  const hasOverride = !!(dayPlan?.profileId || dayPlan?.snapshot || dayPlan?.energyDeltaKcal);
+  const hasOverride = (!!dayPlan?.snapshot && !dayPlan.snapshot.auto) || manualDelta !== 0;
 
   return (
     <ThemedView style={styles.flex}>
@@ -27,11 +27,12 @@ export default function DayProfileSheet() {
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="small" themeColor="textSecondary">
             Welches Profil gilt {formatDayLabel(date).startsWith('Heute') ? 'heute' : `am ${formatDayLabel(date)}`}?
+            {training ? ' Ein Profil ersetzt das geplante Training.' : ''}
           </ThemedText>
 
           {profiles.map((p) => {
             const t = resolveGoalSpec(p.spec, { bodyWeightKg });
-            const selected = day.profileId === p.id;
+            const selected = !training && day.profileId === p.id;
             return (
               <Pressable
                 key={p.id}
@@ -78,7 +79,7 @@ export default function DayProfileSheet() {
                 <Chip
                   key={d}
                   label={d === 0 ? '±0' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`}
-                  selected={day.energyDeltaKcal === d}
+                  selected={manualDelta === d}
                   onPress={() => setDayEnergyDelta(db, date, d)}
                 />
               ))}
@@ -88,7 +89,7 @@ export default function DayProfileSheet() {
           {hasOverride ? (
             <Button
               variant="ghost"
-              title="Zurück zum Wochenplan"
+              title="Zurück zum Plan"
               onPress={() => {
                 resetDay(db, date);
                 router.back();

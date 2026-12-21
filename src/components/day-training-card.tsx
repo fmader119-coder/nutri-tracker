@@ -4,19 +4,21 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { Spacing } from '@/constants/theme';
-import { clearDayTraining, setDayTraining } from '@/data/day-plans';
+import { clearDayTraining, resetDay, setDayTraining } from '@/data/day-plans';
 import { db } from '@/db/client';
 import { formatDayLabel, todayKey, type DateKey } from '@/domain/dates';
+import { phaseForDate } from '@/domain/phases';
 import {
   estimateDay,
   INTENSITY_LABEL,
   SLOT_LABEL,
+  sessionsKcal,
   SPORT_INFO,
   type EstimatedSession,
   type TrainingTemplate,
 } from '@/domain/training';
-import { useBodyWeight } from '@/hooks/use-day';
-import { useDayTraining, useTemplates, useTrainingRates } from '@/hooks/use-training';
+import { useDay, useTrainingRates } from '@/hooks/use-day';
+import { useTemplates } from '@/hooks/use-training';
 
 export function SessionRow({ s }: { s: EstimatedSession }) {
   return (
@@ -44,13 +46,14 @@ export function SessionRow({ s }: { s: EstimatedSession }) {
   );
 }
 
-/** Trainingsplan eines Tages: Vorlage wählen, per Text beschreiben oder entfernen. */
+/** Training eines Tages: laut Phase oder abweichend (Vorlage, Text, trainingsfrei). */
 export function DayTrainingCard({ date }: { date: DateKey }) {
-  const training = useDayTraining(date);
+  const { training, bodyWeightKg: weight, phases } = useDay(date);
   const templates = useTemplates();
-  const weight = useBodyWeight(date);
   const rates = useTrainingRates();
-  const total = training?.sessions.reduce((sum, s) => sum + s.kcal, 0) ?? 0;
+  const total = sessionsKcal(training?.sessions);
+  const inPhase = !!phaseForDate(phases, date);
+  const changed = !!training && training.source !== 'plan';
 
   const apply = (t: TrainingTemplate) => {
     const est = estimateDay(t.sessions, weight, rates);
@@ -113,10 +116,18 @@ export function DayTrainingCard({ date }: { date: DateKey }) {
             onPress={() => router.push({ pathname: '/describe-day', params: { date } })}
           />
         </View>
-        {training ? (
-          <Button title="Entfernen" variant="danger" compact onPress={() => clearDayTraining(db, date)} />
+        {training?.sessions.length ? (
+          <Button title="Trainingsfrei" variant="secondary" compact onPress={() => clearDayTraining(db, date)} />
         ) : null}
       </View>
+      {changed ? (
+        <Button
+          title={inPhase ? 'Zurück zum Phasenplan' : 'Zurück zum Wochenplan'}
+          variant="ghost"
+          compact
+          onPress={() => resetDay(db, date)}
+        />
+      ) : null}
     </Section>
   );
 }

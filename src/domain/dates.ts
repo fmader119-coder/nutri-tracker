@@ -18,6 +18,35 @@ export const WEEKDAY_SHORT_DE: Record<IsoWeekday, string> = {
   7: 'So',
 };
 
+export const MONTHS_DE = [
+  'Jänner',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+] as const;
+const MONTHS_SHORT_DE = [
+  'Jan.',
+  'Feb.',
+  'März',
+  'Apr.',
+  'Mai',
+  'Juni',
+  'Juli',
+  'Aug.',
+  'Sept.',
+  'Okt.',
+  'Nov.',
+  'Dez.',
+];
+
 const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -64,11 +93,48 @@ export function isoWeekday(key: DateKey): IsoWeekday {
 
 /** „Heute“, „Gestern“, „Morgen“ oder z. B. „Mi, 17. Dez.“ */
 export function formatDayLabel(key: DateKey, today: DateKey = todayKey()): string {
-  const diff = Math.round((parseUtc(key).getTime() - parseUtc(today).getTime()) / 86_400_000);
+  const diff = daysBetween(today, key);
   if (diff === 0) return 'Heute';
   if (diff === -1) return 'Gestern';
   if (diff === 1) return 'Morgen';
-  const months = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+  return `${WEEKDAY_SHORT_DE[isoWeekday(key)]}, ${formatShortDate(key)}`;
+}
+
+/** „17. Dez.“ */
+export function formatShortDate(key: DateKey): string {
   const d = parseUtc(key);
-  return `${WEEKDAY_SHORT_DE[isoWeekday(key)]}, ${d.getUTCDate()}. ${months[d.getUTCMonth()]}`;
+  return `${d.getUTCDate()}. ${MONTHS_SHORT_DE[d.getUTCMonth()]}`;
+}
+
+/** „Montag, 21. Dezember“ */
+export function formatLongDate(key: DateKey): string {
+  return parseUtc(key).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+}
+
+/** „Dezember 2026“ */
+export function formatMonth(key: DateKey): string {
+  const d = parseUtc(key);
+  return `${MONTHS_DE[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** Tage von `from` bis `to` (negativ, wenn `to` früher liegt). */
+export function daysBetween(from: DateKey, to: DateKey): number {
+  return Math.round((parseUtc(to).getTime() - parseUtc(from).getTime()) / 86_400_000);
+}
+
+/** Erster Tag des Monats, `offset` Monate verschoben. */
+export function monthStart(key: DateKey, offset = 0): DateKey {
+  const d = parseUtc(key);
+  return toUtcKey(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1)));
+}
+
+/** Volle Kalenderwochen (Mo–So), die den Monat von `key` abdecken. */
+export function monthWeeks(key: DateKey): DateKey[][] {
+  const first = monthStart(key);
+  const next = monthStart(key, 1);
+  const weeks: DateKey[][] = [];
+  for (let d = addDays(first, 1 - isoWeekday(first)); d < next; d = addDays(d, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
+  }
+  return weeks;
 }

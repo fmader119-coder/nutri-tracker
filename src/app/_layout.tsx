@@ -74,6 +74,7 @@ export default function RootLayout() {
           <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
           <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />
           <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
+          <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
           <Stack.Screen name="describe-day" options={{ presentation: 'modal', title: 'Trainingstag beschreiben' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
           <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />

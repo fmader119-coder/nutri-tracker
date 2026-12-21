@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 
 import type { DateKey } from '@/domain/dates';
 import {
@@ -6,15 +6,19 @@ import {
   FALLBACK_SPEC,
   pickProfile,
   resolveDayTargets,
+  usesPlan,
   type DayPlan,
   type DayTargets,
 } from '@/domain/day-plan';
-import type { DayTraining } from '@/domain/training';
+import { plannedTraining } from '@/domain/phases';
+import { sessionsKcal, type DayTraining } from '@/domain/training';
 import type { AppDb } from '@/db/types';
 import { dayPlans, type DayPlanRow } from '@/db/schema';
 
+import { listPhases } from './phases';
 import { getProfile, listProfiles } from './profiles';
 import { getSetting } from './settings';
+import { trainingRates } from './trainings';
 import { latestWeight } from './weights';
 
 export function rowToDayPlan(row: DayPlanRow | undefined | null): DayPlan | null {
@@ -29,6 +33,9 @@ export function rowToDayPlan(row: DayPlanRow | undefined | null): DayPlan | null
 
 export const dayPlanQuery = (db: AppDb, date: DateKey) => db.select().from(dayPlans).where(eq(dayPlans.date, date));
 
+/** Alle Tage, für die etwas festgelegt oder eingefroren ist. */
+export const dayPlansQuery = (db: AppDb) => db.select().from(dayPlans).where(isNull(dayPlans.deletedAt));
+
 export function getDayTraining(db: AppDb, date: DateKey): DayTraining | null {
   const row = dayPlanQuery(db, date).get();
   return row && !row.deletedAt ? (row.training ?? null) : null;
@@ -41,7 +48,9 @@ export function getDayTraining(db: AppDb, date: DateKey): DayTraining | null {
 export function setDayTraining(db: AppDb, date: DateKey, training: DayTraining, now: number = Date.now()): void {
   const baseId = getSetting(db, 'defaultProfileId');
   const base = baseId ? getProfile(db, baseId) : undefined;
-  const total = training.sessions.reduce((sum, s) => sum + s.kcal, 0);
+  // Eigene Anpassung (±) behalten, nur das bisherige Training ersetzen
+  const manual = (getDayPlan(db, date)?.energyDeltaKcal ?? 0) - sessionsKcal(getDayTraining(db, date)?.sessions);
+  const total = manual + sessionsKcal(training.sessions);
   db.transaction((tx) => {
     if (base) {
       upsertDayPlan(tx, date, { profileId: base.id, snapshot: createSnapshot(base, latestWeight(tx, date), now) }, now);
@@ -50,9 +59,14 @@ export function setDayTraining(db: AppDb, date: DateKey, training: DayTraining, 
   });
 }
 
-/** Trainingsplan des Tages entfernen (Anpassung zurück auf 0, Profil bleibt). */
+/** Kein Training an diesem Tag: Ruhetag, auch wenn die Trainingsphase etwas vorsieht. */
 export function clearDayTraining(db: AppDb, date: DateKey, now: number = Date.now()): void {
-  upsertDayPlan(db, date, { energyDeltaKcal: 0, training: null }, now);
+  setDayTraining(db, date, { label: 'Trainingsfrei', source: 'manual', sessions: [] }, now);
+}
+
+/** Training laut Trainingsphase (ohne Abweichungen des Tages). */
+export function getPlannedTraining(db: AppDb, date: DateKey): DayTraining | null {
+  return plannedTraining(listPhases(db), date, latestWeight(db, date), trainingRates(db));
 }
 
 export function getDayPlan(db: AppDb, date: DateKey): DayPlan | null {
@@ -90,6 +104,7 @@ export function resolveDay(db: AppDb, date: DateKey): DayTargets {
     schedule: getSetting(db, 'weekSchedule'),
     defaultProfileId: getSetting(db, 'defaultProfileId'),
     bodyWeightKg: latestWeight(db, date),
+    planned: getPlannedTraining(db, date),
   });
 }
 
@@ -100,15 +115,28 @@ export function resolveDay(db: AppDb, date: DateKey): DayTargets {
 export function setDayProfile(db: AppDb, date: DateKey, profileId: string, now: number = Date.now()): void {
   const profile = getProfile(db, profileId);
   if (!profile) throw new Error('Profil nicht gefunden');
-  upsertDayPlan(db, date, { profileId, snapshot: createSnapshot(profile, latestWeight(db, date), now) }, now);
+  // Das Profil ersetzt das Training des Tages; die eigene Anpassung (±) bleibt
+  const training = getDayTraining(db, date);
+  upsertDayPlan(
+    db,
+    date,
+    {
+      profileId,
+      snapshot: createSnapshot(profile, latestWeight(db, date), now),
+      training: null,
+      energyDeltaKcal: (getDayPlan(db, date)?.energyDeltaKcal ?? 0) - sessionsKcal(training?.sessions),
+    },
+    now,
+  );
 }
 
-/** Ad-hoc-Anpassung nur für diesen Tag, z. B. +300 kcal nach einem langen Lauf. */
+/** Eigene Anpassung nur für diesen Tag, z. B. +300 kcal nach einem langen Lauf – zusätzlich zum Training. */
 export function setDayEnergyDelta(db: AppDb, date: DateKey, deltaKcal: number, now: number = Date.now()): void {
-  upsertDayPlan(db, date, { energyDeltaKcal: Math.round(deltaKcal) }, now);
+  const training = getDayTraining(db, date);
+  upsertDayPlan(db, date, { energyDeltaKcal: Math.round(deltaKcal) + sessionsKcal(training?.sessions) }, now);
 }
 
-/** Zurück zum Wochenplan: Auswahl, Snapshot und Anpassung verwerfen. */
+/** Zurück zum Plan (Trainingsphase bzw. Wochenplan): Auswahl, Snapshot und Anpassung verwerfen. */
 export function resetDay(db: AppDb, date: DateKey, now: number = Date.now()): void {
   db.update(dayPlans)
     .set({ profileId: null, snapshot: null, energyDeltaKcal: 0, training: null, updatedAt: now, dirty: true })
@@ -124,18 +152,33 @@ export function resetDay(db: AppDb, date: DateKey, now: number = Date.now()): vo
 export function ensureDaySnapshot(db: AppDb, date: DateKey, now: number = Date.now()): void {
   const plan = getDayPlan(db, date);
   if (plan?.snapshot) return;
+  const planned = usesPlan(plan) ? getPlannedTraining(db, date) : null;
   const picked = pickProfile({
     date,
     dayPlan: plan,
     profiles: listProfiles(db),
-    schedule: getSetting(db, 'weekSchedule'),
+    schedule: planned ? {} : getSetting(db, 'weekSchedule'),
     defaultProfileId: getSetting(db, 'defaultProfileId'),
   });
-  const weight = latestWeight(db, date);
-  const snapshot = picked
-    ? createSnapshot(picked.profile, weight, now)
-    : createSnapshot({ name: 'Standard', emoji: '🎯', spec: FALLBACK_SPEC }, weight, now);
-  upsertDayPlan(db, date, { profileId: picked?.profile.id ?? null, snapshot }, now);
+  const snapshot = createSnapshot(
+    picked?.profile ?? { name: 'Standard', emoji: '🎯', spec: FALLBACK_SPEC },
+    latestWeight(db, date),
+    now,
+    true,
+  );
+  const patch = { profileId: picked?.profile.id ?? null, snapshot };
+  upsertDayPlan(
+    db,
+    date,
+    planned
+      ? {
+          ...patch,
+          training: planned,
+          energyDeltaKcal: (plan?.energyDeltaKcal ?? 0) + sessionsKcal(planned.sessions),
+        }
+      : patch,
+    now,
+  );
 }
 
 /**
@@ -149,5 +192,5 @@ export function refreshSnapshotIfUsing(db: AppDb, date: DateKey, profileId: stri
   if (effective !== profileId) return;
   const profile = getProfile(db, profileId);
   if (!profile) return;
-  upsertDayPlan(db, date, { snapshot: createSnapshot(profile, latestWeight(db, date), now) }, now);
+  upsertDayPlan(db, date, { snapshot: createSnapshot(profile, latestWeight(db, date), now, plan.snapshot.auto) }, now);
 }

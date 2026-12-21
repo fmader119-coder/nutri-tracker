@@ -13,6 +13,7 @@ import type { DaySnapshot } from '@/domain/day-plan';
 import type { BaseUnit, Meal, Serving } from '@/domain/diary';
 import type { GoalSpec } from '@/domain/goals';
 import type { NutrientMap } from '@/domain/nutrients';
+import type { PhaseColor, PhasePlan } from '@/domain/phases';
 import type { DayTraining, PlannedSession, Sport } from '@/domain/training';
 
 const syncColumns = {
@@ -157,6 +158,22 @@ export const trainingTemplates = sqliteTable('training_templates', {
   ...syncColumns,
 });
 
+/** Trainingsphasen: Zeitraum mit wiederkehrendem Wochenplan, bestimmt das tägliche Kalorienziel. */
+export const trainingPhases = sqliteTable(
+  'training_phases',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    color: text('color').$type<PhaseColor>().notNull(),
+    startDate: text('start_date').notNull(),
+    /** letzter Tag (einschließlich) */
+    endDate: text('end_date').notNull(),
+    plan: text('plan', { mode: 'json' }).$type<PhasePlan>().notNull(),
+    ...syncColumns,
+  },
+  (t) => [index('training_phases_start_idx').on(t.startDate)],
+);
+
 /** Einstellungen als Key-Value (JSON), z. B. Wochenplan und Standardprofil. */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -176,4 +193,5 @@ export type DayPlanRow = typeof dayPlans.$inferSelect;
 export type DiaryEntryRow = typeof diaryEntries.$inferSelect;
 export type BodyWeightRow = typeof bodyWeights.$inferSelect;
 export type TrainingRow = typeof trainings.$inferSelect;
+export type TrainingPhaseRow = typeof trainingPhases.$inferSelect;
 export type TrainingTemplateRow = typeof trainingTemplates.$inferSelect;

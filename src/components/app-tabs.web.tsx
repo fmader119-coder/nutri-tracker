@@ -1,6 +1,6 @@
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -26,6 +26,9 @@ export default function AppTabs() {
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="diary">Tagebuch</TabButton>
           </TabTrigger>
+          <TabTrigger name="calendar" href="/calendar" asChild>
+            <TabButton icon="calendar">Kalender</TabButton>
+          </TabTrigger>
           <TabTrigger name="training" href="/training" asChild>
             <TabButton icon="training">Training</TabButton>
           </TabTrigger>
@@ -38,7 +41,7 @@ export default function AppTabs() {
   );
 }
 
-type IconName = 'diary' | 'training' | 'profiles';
+type IconName = 'diary' | 'calendar' | 'training' | 'profiles';
 
 /** Tabs melden ihre Position und ob sie gewählt sind, damit die Kapsel weiß, wohin sie gleiten soll. */
 const TabLayoutContext = createContext<{
@@ -53,6 +56,8 @@ export function TabButton({ children, isFocused, icon, onPressIn, onPressOut, ..
   const theme = useTheme();
   const ctx = useContext(TabLayoutContext);
   const reduceMotion = useReduceMotion();
+  // Vier Tabs passen auch auf sehr schmale Handys
+  const width = Math.min(84, (useWindowDimensions().width - 32) / 4);
   const press = useState(() => new Animated.Value(1))[0];
   const bounce = useState(() => new Animated.Value(1))[0];
   const wasFocused = useRef(isFocused);
@@ -98,7 +103,7 @@ export function TabButton({ children, isFocused, icon, onPressIn, onPressOut, ..
         animatePress(1);
         onPressOut?.(e);
       }}
-      style={styles.tab}>
+      style={[styles.tab, { width }]}>
       <Animated.View style={[styles.tabInner, { transform: [{ scale: press }] }]}>
         <Animated.View style={{ transform: [{ scale: bounce }] }}>
           <TabIcon name={icon} color={color} />
@@ -183,7 +188,7 @@ export function CustomTabList({ children, ...props }: TabListProps) {
   );
 }
 
-/** Gefüllte Symbole in der Art der SF Symbols „book.fill“, „dumbbell.fill“ und „slider.horizontal.3“. */
+/** Gefüllte Symbole in der Art der SF Symbols „book.fill“, „calendar“, „dumbbell.fill“ und „slider.horizontal.3“. */
 function TabIcon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={26} height={26} viewBox="0 0 24 24" aria-hidden>
@@ -197,6 +202,21 @@ function TabIcon({ name, color }: { name: IconName; color: string }) {
             fill={color}
             d="M12.75 6.6c1.65-1.2 4.05-1.85 6.75-1.85.41 0 .75.34.75.75v11.5a.75.75 0 0 1-.75.75c-2.6 0-4.9.6-6.75 1.75V6.6z"
           />
+        </>
+      ) : name === 'calendar' ? (
+        <>
+          <Rect x={7} y={2.5} width={2} height={4} rx={1} fill={color} />
+          <Rect x={15} y={2.5} width={2} height={4} rx={1} fill={color} />
+          <Path
+            fill={color}
+            fillRule="evenodd"
+            d="M6 4.5h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3zM5 9.5v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8z"
+          />
+          <Rect x={7} y={11.5} width={2.6} height={2.4} rx={0.7} fill={color} />
+          <Rect x={10.7} y={11.5} width={2.6} height={2.4} rx={0.7} fill={color} />
+          <Rect x={14.4} y={11.5} width={2.6} height={2.4} rx={0.7} fill={color} />
+          <Rect x={7} y={14.8} width={2.6} height={2.4} rx={0.7} fill={color} />
+          <Rect x={10.7} y={14.8} width={2.6} height={2.4} rx={0.7} fill={color} />
         </>
       ) : name === 'training' ? (
         <>
@@ -225,10 +245,10 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { flexDirection: 'row', padding: 4, gap: 2, borderRadius: 999 },
   pill: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 999 },
-  tab: { minWidth: 104, minHeight: 54, borderRadius: 999 },
+  tab: { minHeight: 54, borderRadius: 999 },
   tabInner: {
     flex: 1,
-    paddingHorizontal: 18,
+    paddingHorizontal: 4,
     paddingVertical: 5,
     alignItems: 'center',
     justifyContent: 'center',
