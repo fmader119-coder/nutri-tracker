@@ -76,7 +76,41 @@ export const Colors = {
     phaseViolet: '#B078EB',
     phaseGreen: '#35A574',
   },
+  // Nacht: fast schwarz und neutral, Karten nur eine Stufe heller, Mint als einzige kräftige Farbe.
+  night: {
+    text: '#F2F4F7',
+    background: '#12151C',
+    backgroundElement: '#1D222C',
+    backgroundSelected: '#2B323F',
+    fill: 'rgba(150,165,195,0.15)',
+    separator: 'rgba(160,175,205,0.16)',
+    textSecondary: '#A0A9B8',
+    accent: '#3ECFAE',
+    chart: '#1FA898',
+    accentText: '#6ADFC4',
+    onAccent: '#04231B',
+    accentSoft: '#173F3A',
+    danger: '#FF7B73',
+    warning: '#FFD479',
+    warningSoft: '#3A3222',
+    protein: '#5694EE',
+    carbs: '#C98A1E',
+    fat: '#B078EB',
+    track: 'rgba(150,165,195,0.18)',
+    cardBorder: 'rgba(180,195,225,0.07)',
+    heroFrom: '#28323F',
+    heroTo: '#1B2029',
+    glow: '#1E4A4C',
+    accentLight: '#8CF0D6',
+    phaseBlue: '#5694EE',
+    phaseAmber: '#C98A1E',
+    phaseViolet: '#B078EB',
+    phaseGreen: '#35A574',
+  },
 } as const;
+
+/** light = Hell, dark = Schiefer, night = Nacht */
+export type ThemeName = keyof typeof Colors;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 

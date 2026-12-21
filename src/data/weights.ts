@@ -1,4 +1,4 @@
-import { and, desc, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lte } from 'drizzle-orm';
 
 import type { DateKey } from '@/domain/dates';
 import type { AppDb } from '@/db/types';
@@ -12,6 +12,14 @@ export const latestWeightQuery = (db: AppDb, date: DateKey) =>
     .where(and(lte(bodyWeights.date, date), isNull(bodyWeights.deletedAt)))
     .orderBy(desc(bodyWeights.date))
     .limit(1);
+
+/** Alle Gewichtswerte, älteste zuerst. */
+export const weightsQuery = (db: AppDb) =>
+  db.select().from(bodyWeights).where(isNull(bodyWeights.deletedAt)).orderBy(asc(bodyWeights.date));
+
+export function deleteWeight(db: AppDb, date: DateKey, now: number = Date.now()): void {
+  db.update(bodyWeights).set({ deletedAt: now, updatedAt: now, dirty: true }).where(eq(bodyWeights.date, date)).run();
+}
 
 export function latestWeight(db: AppDb, date: DateKey): number | undefined {
   return latestWeightQuery(db, date).get()?.weightKg;

@@ -4,7 +4,7 @@
  */
 import { Decoder, Stream } from '@garmin/fitsdk';
 
-import { downsample, edwardsTrimp, estimateMaxHr, netFromTotal, zoneSeconds, type Sport } from './training';
+import { downsample, edwardsTrimp, estimateMaxHr, watchNet, zoneSeconds, type Sport } from './training';
 
 export interface FitSummary {
   sport: Sport;
@@ -110,7 +110,7 @@ export function parseFit(bytes: Uint8Array, opts: { weightKg?: number; maxHr?: n
     distanceM: num(session?.totalDistance),
     ascentM: num(session?.totalAscent),
     kcalTotal,
-    kcalNet: kcalTotal != null ? netFromTotal(kcalTotal, durationS, opts.weightKg) : null,
+    kcalNet: kcalTotal != null ? watchNet(kcalTotal, durationS, opts.weightKg, sport) : null,
     avgHr,
     maxHr: observedMax,
     zoneMaxHr,

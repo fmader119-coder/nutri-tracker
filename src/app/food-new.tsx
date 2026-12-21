@@ -106,7 +106,7 @@ export default function FoodNewScreen() {
             footer={
               ai.provider
                 ? `Foto der Nährwerttabelle aufnehmen – ${ai.name} liest die Werte pro 100 g ab.`
-                : 'Mit einer KI (Profile → KI, Gemini ist kostenlos) kannst du die Nährwerttabelle einfach fotografieren.'
+                : 'Mit einer KI (Einstellungen → KI, Gemini ist kostenlos) kannst du die Nährwerttabelle einfach fotografieren.'
             }>
             <Button
               title={busy ? `${ai.name} liest ab …` : 'Nährwerttabelle fotografieren'}

@@ -19,8 +19,8 @@ import {
 import { deletePhase, listPhases, savePhase } from '@/data/phases';
 import { listProfiles } from '@/data/profiles';
 import { seedDefaults } from '@/data/seed';
-import { applyAssessment, logTraining, removeTraining, type LogInput } from '@/data/training-log';
-import { addFitTraining, getTraining } from '@/data/trainings';
+import { applyAssessment, logTraining, recalcClimbing, removeTraining, type LogInput } from '@/data/training-log';
+import { addFitTraining, getTraining, updateTraining } from '@/data/trainings';
 import { setWeight } from '@/data/weights';
 import type { AppDb } from '@/db/types';
 import * as schema from '@/db/schema';
@@ -209,22 +209,41 @@ describe('Trainingsphasen', () => {
     const { id } = addFitTraining(db, fit);
     expect(goal(MON)).toBe(2700); // nur im Verlauf
     expect(log(MON, { fit, minutes: 10 })).toBe(id);
-    expect(getTraining(db, id)).toMatchObject({ durationS: 5400, kcalNet: 600, kcalSource: 'watch', rpe: 7 });
-    expect(goal(MON)).toBe(2800);
+    expect(getTraining(db, id)).toMatchObject({ durationS: 5400, kcalNet: 420, kcalSource: 'watch', rpe: 7 });
+    expect(goal(MON)).toBe(2620);
     expect(() => log(MON, { fit })).toThrow(/schon geloggt/);
 
     const answer = { headline: '', summary: '', highlights: [], nextTime: '', createdAt: 1 };
-    applyAssessment(db, getTraining(db, id)!, { ...answer, kcalNet: 550 });
-    expect(goal(MON)).toBe(2750);
+    applyAssessment(db, getTraining(db, id)!, { ...answer, kcalNet: 400 });
+    expect(goal(MON)).toBe(2600);
     expect(getTraining(db, id)?.kcalSource).toBe('ai');
     applyAssessment(db, getTraining(db, id)!, { ...answer, kcalNet: 50 });
-    expect(net(id)).toBe(420); // 70 % des kleineren Referenzwerts
+    expect(net(id)).toBe(260); // 70 % des kleineren Referenzwerts
 
     // Datei nachträglich an ein ohne Uhr geloggtes Training hängen
     const manual = log(TUE);
     log(TUE, { id: manual, fit: { ...fit, startedAt: fit.startedAt + 86_400_000 } });
-    expect(net(manual)).toBe(600);
+    expect(net(manual)).toBe(420);
     expect(getTraining(db, manual)?.source).toBe('fit');
+
+    // Andere Sportart: der Uhrwert zählt wieder voll
+    updateTraining(db, manual, { sport: 'strength' });
+    expect(net(manual)).toBe(600);
+  });
+
+  it('rechnet zu hoch gespeicherte Klettertrainings einmalig nach', () => {
+    const old = log(MON, { minutes: 120 });
+    const gymId = log(MON, { sport: 'strength', minutes: 60 });
+    const right = net(old)!;
+    const gymKcal = net(gymId);
+    db.update(schema.trainings).set({ kcalNet: 1168 }).where(eq(schema.trainings.id, old)).run();
+    recalcClimbing(db);
+    expect(net(old)).toBe(right);
+    expect(net(gymId)).toBe(gymKcal);
+    // Danach nie wieder
+    db.update(schema.trainings).set({ kcalNet: 1168 }).where(eq(schema.trainings.id, old)).run();
+    recalcClimbing(db);
+    expect(net(old)).toBe(1168);
   });
 
   it('prüft Name, Zeitraum und Überschneidungen', () => {

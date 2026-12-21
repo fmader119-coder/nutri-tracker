@@ -62,6 +62,11 @@ const head = [
   // Browser-Leisten (Safari, Chrome) in der Hintergrundfarbe der App statt im Akzent-Türkis
   `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EFF2F7">`,
   `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#28334A">`,
+  // Gewähltes Design vor dem ersten Bild setzen (sonst blitzt kurz das falsche auf); siehe src/hooks/use-design.ts
+  `<script>(function(){var d;try{d=localStorage.getItem('nt-design')}catch(e){}` +
+    `if(['light','dark','night'].indexOf(d)<0)d=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';` +
+    `document.documentElement.dataset.theme=d;var c={light:'#EFF2F7',dark:'#28334A',night:'#12151C'}[d];` +
+    `document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',c)})})()</script>`,
   // Updates: beim Zurückkehren in die App nach einer neuen Version fragen; übernimmt ein neuer
   // Service Worker, einmal neu laden (nicht beim allerersten Installieren).
   `<script>if('serviceWorker' in navigator){var sw=navigator.serviceWorker,had=!!sw.controller,re=false;` +

@@ -11,7 +11,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { deleteEntry } from '@/data/diary';
 import { db } from '@/db/client';
 import { formatDayLabel, todayKey } from '@/domain/dates';
-import { MEAL_LABEL_DE, MEAL_SHARE, MEALS, type Meal } from '@/domain/diary';
+import { MEAL_LABEL_DE, MEALS, type Meal } from '@/domain/diary';
 import { useDay } from '@/hooks/use-day';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -22,7 +22,7 @@ export default function MealScreen() {
   const params = useLocalSearchParams<{ meal: Meal; date?: string }>();
   const meal = MEALS.includes(params.meal) ? params.meal : 'snack';
   const date = params.date ?? todayKey();
-  const { summary, entries } = useDay(date);
+  const { summary, entries, settings } = useDay(date);
   const insets = useSafeAreaInsets();
   const items = entries.filter((e) => e.meal === meal);
 
@@ -36,7 +36,7 @@ export default function MealScreen() {
           <Section
             title={`${formatDayLabel(date)} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}`}
             style={styles.list}
-            footer={`Ziel: ${Math.round(MEAL_SHARE[meal] * 100)} % deines Tagesziels.${
+            footer={`Ziel: ${settings.mealPlan.percent[meal]} % deines Tagesziels.${
               items.some((e) => e.foodId) ? ' Tippe auf ein Produkt, um die Menge zu ändern.' : ''
             }`}>
             {items.length === 0 ? (

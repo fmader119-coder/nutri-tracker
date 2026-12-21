@@ -15,6 +15,9 @@ export const MACROS = [
   { key: 'fat', label: 'Fett', short: 'Fett', letter: 'F' },
 ] as const;
 
+/** Wie dicht die Startseite gepackt wird, damit alles ohne Scrollen Platz hat. */
+export type Density = 'roomy' | 'compact' | 'tight';
+
 /** „ / 150 g“; ohne Ziel (z. B. fehlendes Körpergewicht) nur „ g“ */
 const ofTarget = (p: Progress) => (p.target > 0 ? ` / ${round(p.target)} g` : ' g');
 const round = (n: number) => formatNumber(Math.round(n));
@@ -58,22 +61,24 @@ export function DayHero({
   progress,
   trainingKcal,
   trainingOpen,
-  compact,
+  density,
 }: {
   progress: MealProgress;
   trainingKcal: number;
   trainingOpen: boolean;
-  compact: boolean;
+  density: Density;
 }) {
+  const compact = density !== 'roomy';
+  const tight = density === 'tight';
   const { energy } = progress;
   const rest = Math.round(energy.target - energy.consumed);
   const over = rest < 0;
   return (
-    <HeroCard style={styles.dayHero}>
+    <HeroCard style={[styles.dayHero, tight ? styles.dayHeroTight : null]}>
       <View style={styles.heroRow}>
         <Ring
           ratio={energy.ratio}
-          size={compact ? 108 : 132}
+          size={tight ? 96 : compact ? 108 : 132}
           stroke={compact ? 10 : 12}
           sweep={0.75}
           label={`${round(energy.consumed)} von ${round(energy.target)} Kilokalorien gegessen`}>
@@ -143,25 +148,27 @@ export function MealSummary({
   meal,
   progress,
   count,
-  compact,
+  density,
 }: {
   meal: Meal;
   progress: MealProgress;
   count: number;
-  compact: boolean;
+  density: Density;
 }) {
+  const compact = density !== 'roomy';
+  const tight = density === 'tight';
   const theme = useTheme();
   const { energy } = progress;
   return (
     <View style={styles.meal}>
       <Ring
         ratio={energy.ratio}
-        size={compact ? 48 : 58}
+        size={tight ? 42 : compact ? 48 : 58}
         stroke={compact ? 5 : 6}
         label={`${MEAL_LABEL_DE[meal]}: ${round(energy.consumed)} von ${round(energy.target)} Kilokalorien`}>
         <MealIcon meal={meal} color={count ? theme.accentText : theme.textSecondary} />
       </Ring>
-      <View style={[styles.mealBody, compact ? styles.mealBodyCompact : null]}>
+      <View style={[styles.mealBody, compact ? styles.mealBodyCompact : null, tight ? styles.mealBodyTight : null]}>
         <View style={styles.mealHead}>
           <ThemedText type="headline" style={styles.flex} numberOfLines={1}>
             {MEAL_LABEL_DE[meal]}
@@ -195,7 +202,7 @@ export function MealSummary({
   );
 }
 
-/** Tageszeit als Strichsymbol: Sonnenaufgang, Mittagssonne, Mond, Apfel. */
+/** Tageszeit als Strichsymbol: Sonnenaufgang, Mittagssonne, Mond, Apfel, Keks. */
 function MealIcon({ meal, color }: { meal: Meal; color: string }) {
   const line = {
     stroke: color,
@@ -221,6 +228,11 @@ function MealIcon({ meal, color }: { meal: Meal; color: string }) {
         </>
       ) : meal === 'dinner' ? (
         <Path {...line} d="M19 14.2A7.6 7.6 0 0 1 9.8 5a7.6 7.6 0 1 0 9.2 9.2z" />
+      ) : meal === 'snack2' ? (
+        <>
+          <Path {...line} d="M12.5 4a8 8 0 1 0 7.5 8.5 3.2 3.2 0 0 1-3.7-3.2A3.3 3.3 0 0 1 12.5 4z" />
+          <Path {...line} strokeWidth={2.4} d="M9 10.5h.01M9.5 15.5h.01M14.5 14.5h.01" />
+        </>
       ) : (
         <>
           <Path
@@ -242,6 +254,7 @@ const styles = StyleSheet.create({
   big: { fontFamily: Fonts.rounded, fontSize: 38, lineHeight: 42, fontWeight: 700, letterSpacing: -0.5 },
   bigCompact: { fontSize: 30, lineHeight: 33 },
   dayHero: { paddingVertical: 12, paddingHorizontal: 16, gap: 4 },
+  dayHeroTight: { paddingVertical: 8, gap: 2 },
   center: { textAlign: 'center' },
   heroMacros: { flex: 1, minWidth: 0, gap: 14 },
   heroMacrosCompact: { gap: 8 },
@@ -252,6 +265,7 @@ const styles = StyleSheet.create({
   meal: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   mealBody: { flex: 1, minWidth: 0, gap: 8 },
   mealBodyCompact: { gap: 5 },
+  mealBodyTight: { gap: 2 },
   mealHead: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   mealKcal: { fontFamily: Fonts.rounded, fontSize: 19, lineHeight: 22, fontWeight: 700 },
   mealMacros: { flexDirection: 'row', gap: 10 },

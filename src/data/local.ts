@@ -7,7 +7,14 @@ import { syncState } from '@/db/schema';
  * Nur auf diesem Gerät gespeicherte Werte (Tabelle `sync_state` wird nie synchronisiert),
  * z. B. die persönlichen API-Schlüssel für Gemini oder Claude.
  */
-export type LocalKey = 'anthropicApiKey' | 'geminiApiKey' | 'geminiModel' | 'aiProvider' | 'maxHr';
+export type LocalKey =
+  | 'anthropicApiKey'
+  | 'geminiApiKey'
+  | 'geminiModel'
+  | 'aiProvider'
+  | 'maxHr'
+  | 'climbingKcal'
+  | 'design';
 
 export function getLocal(db: AppDb, key: LocalKey): string | null {
   return db.select().from(syncState).where(eq(syncState.key, key)).get()?.value ?? null;

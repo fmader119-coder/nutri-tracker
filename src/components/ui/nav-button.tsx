@@ -1,18 +1,35 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Runder Knopf zum Blättern (‹ ›) oder für Schritte (− +). */
-export function NavButton({ label, onPress, a11y }: { label: string; onPress: () => void; a11y: string }) {
+/** Runder Knopf zum Blättern (‹ ›), für Schritte (− +) oder mit eigenem Symbol. */
+export function NavButton({
+  label,
+  icon,
+  onPress,
+  a11y,
+  disabled,
+}: {
+  label?: string;
+  icon?: ReactNode;
+  onPress: () => void;
+  a11y: string;
+  disabled?: boolean;
+}) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 }]}>
-      <ThemedText style={[styles.label, { color: theme.accentText }]}>{label}</ThemedText>
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: theme.fill, opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
+      ]}>
+      {icon ?? <ThemedText style={[styles.label, { color: theme.accentText }]}>{label}</ThemedText>}
     </Pressable>
   );
 }

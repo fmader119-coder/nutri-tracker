@@ -1,11 +1,9 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
 
   return (
     // Systemeigene Tab-Leiste (auf iOS mit Liquid Glass); Akzentfarbe nur für den gewählten Tab
@@ -25,9 +23,14 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="dumbbell.fill" md="fitness_center" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="profiles">
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="slider.horizontal.3" md="tune" />
+      <NativeTabs.Trigger name="weight">
+        <NativeTabs.Trigger.Label>Gewicht</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="scalemass.fill" md="monitor_weight" />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="stats">
+        <NativeTabs.Trigger.Label>Statistik</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.bar.fill" md="bar_chart" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

@@ -2,16 +2,17 @@
  * Training loggen: Erst mit Dauer und RPE zählt eine Einheit zum kcal-Ziel des Tages.
  * Mit FIT-Datei kommen Dauer und kcal von der Uhr; die KI kann den Wert danach genauer bestimmen.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { DateKey } from '@/domain/dates';
 import { formatDayLabel } from '@/domain/dates';
 import type { FitSummary } from '@/domain/fit';
 import { uuidv7 } from '@/domain/ids';
-import { boundKcal, DEFAULT_BODY_WEIGHT_KG, estimateLogged, netFromTotal, type Sport } from '@/domain/training';
+import { boundKcal, DEFAULT_BODY_WEIGHT_KG, estimateLogged, watchNet, type Sport } from '@/domain/training';
 import type { AppDb } from '@/db/types';
 import { trainings, type TrainingAssessment, type TrainingRow } from '@/db/schema';
 
+import { getLocal, setLocal } from './local';
 import { rebaseDay } from './day-plans';
 import { deleteTraining, fitValues, getTraining, loggedKcal, trainingRates } from './trainings';
 import { latestWeight } from './weights';
@@ -51,7 +52,8 @@ export function logTraining(db: AppDb, input: LogInput, now: number = Date.now()
   const measured = fit ?? (current?.source === 'fit' ? current : null);
   const weightKg = latestWeight(db, date);
   const minutes = measured ? measured.durationS / 60 : input.minutes;
-  const watch = measured?.kcalTotal != null ? netFromTotal(measured.kcalTotal, measured.durationS, weightKg) : null;
+  const watch =
+    measured?.kcalTotal != null ? watchNet(measured.kcalTotal, measured.durationS, weightKg, input.sport) : null;
 
   const values = {
     ...(fit ? fitValues(fit) : {}),
@@ -102,7 +104,7 @@ export function kcalReferences(db: AppDb, row: TrainingRow) {
   const weightKg = latestWeight(db, row.date);
   return {
     weightKg: weightKg ?? DEFAULT_BODY_WEIGHT_KG,
-    watchKcal: row.kcalTotal != null ? netFromTotal(row.kcalTotal, row.durationS, weightKg) : null,
+    watchKcal: row.kcalTotal != null ? watchNet(row.kcalTotal, row.durationS, weightKg, row.sport) : null,
     rpeKcal:
       row.rpe != null
         ? // bewusst ohne eigene Raten: die stammen selbst aus Uhrwerten
@@ -130,4 +132,36 @@ export function applyAssessment(
     .set({ assessment, ...kcal, updatedAt: now, dirty: true })
     .where(eq(trainings.id, row.id))
     .run();
+}
+
+/**
+ * Einmalig nach dem Update: Kletter- und Boulder-kcal wurden früher zu hoch angesetzt.
+ * Gespeicherte Einheiten werden mit den neuen Annahmen nachgerechnet, KI-Werte auf den neuen Rahmen begrenzt.
+ */
+export function recalcClimbing(db: AppDb, now: number = Date.now()): void {
+  if (getLocal(db, 'climbingKcal') === '2') return;
+  db.transaction((tx) => {
+    const rows = tx
+      .select()
+      .from(trainings)
+      .where(and(inArray(trainings.sport, ['climbing', 'bouldering']), isNull(trainings.deletedAt)))
+      .all();
+    const store = (id: string, kcalNet: number) =>
+      tx.update(trainings).set({ kcalNet, updatedAt: now, dirty: true }).where(eq(trainings.id, id)).run();
+    // Erst Gemessenes: daraus entstehen die eigenen kcal/min für die reinen Schätzungen
+    const estimated = rows.filter((row) => {
+      const { watchKcal, rpeKcal } = kcalReferences(tx, row);
+      if (row.kcalSource === 'ai' && row.kcalNet != null) {
+        store(row.id, boundKcal(row.kcalNet, [watchKcal ?? 0, rpeKcal ?? 0]));
+      } else if (watchKcal != null) store(row.id, watchKcal);
+      else return row.rpe != null;
+      return false;
+    });
+    const rates = trainingRates(tx);
+    for (const row of estimated) {
+      const input = { sport: row.sport, minutes: row.durationS / 60, rpe: row.rpe! };
+      store(row.id, estimateLogged(input, latestWeight(tx, row.date), rates).kcal);
+    }
+    setLocal(tx, 'climbingKcal', '2');
+  });
 }

@@ -35,10 +35,15 @@ export const SLOT_LABEL: Record<Slot, string> = {
   evening: 'Abend',
 };
 
-/** MET je Sportart und Intensität (Compendium 2024; Kraft: 3,5 Mehrfachübungen … 5,8 Zirkel). */
+/**
+ * MET je Sportart und Intensität (Compendium 2024; Kraft: 3,5 Mehrfachübungen … 5,8 Zirkel).
+ * Klettern/Bouldern: Das Compendium nennt 5,8–8,8 MET nur für die Zeit an der Wand. Eine Einheit besteht aber
+ * überwiegend aus Sichern, Ausruhen und Schauen. Annahme: rund 35 % (Klettern) bzw. 30 % (Bouldern) Kletterzeit,
+ * der Rest mit 1,8 MET (Stehen/Gehen) – das ergibt die Werte unten für die ganze Einheit inklusive Pausen.
+ */
 export const MET: Record<Sport, Record<Intensity, number>> = {
-  climbing: { low: 5.8, moderate: 7.3, high: 8.8 },
-  bouldering: { low: 5.8, moderate: 7.3, high: 8.8 },
+  climbing: { low: 3.2, moderate: 3.7, high: 4.3 },
+  bouldering: { low: 3.0, moderate: 3.5, high: 3.9 },
   strength: { low: 3.5, moderate: 5.0, high: 5.8 },
   running: { low: 7.0, moderate: 9.8, high: 11.5 },
   cycling: { low: 5.8, moderate: 7.5, high: 10.0 },
@@ -291,6 +296,16 @@ export function netFromTotal(totalKcal: number, durationS: number, weightKg: num
   const rest = (weightKg ?? DEFAULT_BODY_WEIGHT_KG) * (durationS / 3600);
   return Math.max(0, Math.round(totalKcal - rest));
 }
+
+/**
+ * Uhren rechnen kcal aus der Herzfrequenz. Beim Klettern treibt Haltearbeit den Puls hoch, ohne dass entsprechend
+ * viel Energie verbraucht wird – der Netto-Wert wird deshalb gekürzt (Annahme, kein Messwert).
+ */
+export const WATCH_FACTOR: Partial<Record<Sport, number>> = { climbing: 0.7, bouldering: 0.7 };
+
+/** kcal der Uhr → Mehrverbrauch fürs Tagesziel. */
+export const watchNet = (totalKcal: number, durationS: number, weightKg: number | undefined, sport: Sport): number =>
+  Math.round(netFromTotal(totalKcal, durationS, weightKg) * (WATCH_FACTOR[sport] ?? 1));
 
 export const formatDuration = (seconds: number) => {
   const m = Math.round(seconds / 60);

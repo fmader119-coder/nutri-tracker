@@ -9,8 +9,10 @@ import {
   type PlannedSession,
   type Sport,
   type TrainingTemplate,
+  watchNet,
 } from '@/domain/training';
 import type { AppDb } from '@/db/types';
+import { latestWeight } from './weights';
 import { trainings, trainingTemplates, type TrainingRow } from '@/db/schema';
 
 // ── Vorlagen ────────────────────────────────────────────────────────────────
@@ -117,8 +119,14 @@ export function updateTraining(
   patch: Partial<Pick<TrainingRow, 'sport' | 'title' | 'note'>>,
   now: number = Date.now(),
 ): void {
+  const row = getTraining(db, id);
+  // Andere Sportart: der Uhrwert wird je Sportart unterschiedlich angerechnet
+  const kcal =
+    patch.sport && row?.kcalTotal != null
+      ? { kcalNet: watchNet(row.kcalTotal, row.durationS, latestWeight(db, row.date), patch.sport) }
+      : {};
   db.update(trainings)
-    .set({ ...patch, updatedAt: now, dirty: true })
+    .set({ ...patch, ...kcal, updatedAt: now, dirty: true })
     .where(eq(trainings.id, id))
     .run();
 }

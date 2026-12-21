@@ -18,9 +18,9 @@ import {
 } from '@/db/schema';
 import type { DateKey } from '@/domain/dates';
 import { resolveDayTargets, sortProfiles, usesPlan } from '@/domain/day-plan';
-import { summarizeDay } from '@/domain/diary';
+import { summarizeDay, visibleMeals } from '@/domain/diary';
 import { plannedTraining } from '@/domain/phases';
-import { bakedKcal, matchSessions } from '@/domain/training';
+import { bakedKcal, estimateDay, matchSessions } from '@/domain/training';
 
 /** Reaktive Profile + Einstellungen (Wochenplan, Standardprofil). */
 export function useProfiles() {
@@ -76,7 +76,11 @@ export function useDay(date: DateKey) {
   const planned = usesPlan(dayPlan) ? plannedTraining(phases, date, bodyWeightKg, rates) : null;
   const logged = useLiveQuery(() => trainingsForDateQuery(db, date).all(), [trainings]).filter((t) => t.rpe != null);
   /** Was theoretisch ansteht: Auswahl für den Tag, sonst laut Phase */
-  const training = (dayPlan ? planRow?.training : null) ?? planned;
+  const stored = (dayPlan ? planRow?.training : null) ?? planned;
+  // Vorschau immer mit aktuellem Gewicht und aktuellen Annahmen
+  const training = stored?.theoretical
+    ? { ...stored, sessions: estimateDay(stored.sessions, bodyWeightKg, rates).sessions }
+    : stored;
   const day = resolveDayTargets({
     date,
     dayPlan,
@@ -92,7 +96,8 @@ export function useDay(date: DateKey) {
   /** kcal aus Trainings, die im Ziel stecken */
   const trainingKcal = day.energyDeltaKcal - manualDelta;
   const sessions = matchSessions(training?.sessions ?? [], logged);
-  const summary = summarizeDay(entries, day.targets);
+  const summary = summarizeDay(entries, day.targets, settings.mealPlan);
+  const meals = visibleMeals(settings.mealPlan, entries);
 
   return {
     day,
@@ -101,6 +106,7 @@ export function useDay(date: DateKey) {
     sessions,
     trainingKcal,
     manualDelta,
+    meals,
     phases,
     summary,
     entries,

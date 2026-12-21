@@ -1,22 +1,24 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { loadBasics, loadPopular } from '@/data/food-db';
 import { seedDefaults } from '@/data/seed';
 import { releasePlannedKcal } from '@/data/day-plans';
+import { recalcClimbing } from '@/data/training-log';
 import { seedTemplates } from '@/data/trainings';
-import { Colors } from '@/constants/theme';
+import { Colors, type ThemeName } from '@/constants/theme';
 import { initDb } from '@/db/client';
+import { loadDesign, useThemeName } from '@/hooks/use-design';
 
 SplashScreen.preventAutoHideAsync();
 
 /** Navigationsfarben passend zu den App-Farben (gruppierter Hintergrund, Akzent für Zurück-Pfeile). */
-function navTheme(dark: boolean) {
-  const base = dark ? DarkTheme : DefaultTheme;
-  const c = Colors[dark ? 'dark' : 'light'];
+function navTheme(name: ThemeName) {
+  const base = name === 'light' ? DefaultTheme : DarkTheme;
+  const c = Colors[name];
   return {
     ...base,
     colors: {
@@ -31,12 +33,21 @@ function navTheme(dark: boolean) {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const themeName = useThemeName();
   const { ready, error } = useDatabaseReady();
 
   useEffect(() => {
     if (ready || error) SplashScreen.hideAsync();
   }, [ready, error]);
+
+  // Web: global.css und die Browser-Leiste folgen dem Design
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.dataset.theme = themeName;
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((m) => m.setAttribute('content', Colors[themeName].background));
+  }, [themeName]);
 
   // Lebensmittel-Datenbank kurz nach dem Start holen: dann ist sie bei der ersten Suche da – auch offline
   useEffect(() => {
@@ -50,7 +61,7 @@ export default function RootLayout() {
   }, [ready]);
 
   return (
-    <ThemeProvider value={navTheme(colorScheme === 'dark')}>
+    <ThemeProvider value={navTheme(themeName)}>
       {error ? (
         <View style={styles.center}>
           <ThemedText type="smallBold">Datenbank konnte nicht geöffnet werden</ThemedText>
@@ -78,6 +89,7 @@ export default function RootLayout() {
           <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
           <Stack.Screen name="log-training" options={{ presentation: 'modal', title: 'Training loggen' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
+          <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
           <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
           <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
           <Stack.Screen name="sport/[sport]" options={{ title: 'Sportart' }} />
@@ -93,9 +105,11 @@ function useDatabaseReady() {
   useEffect(() => {
     initDb()
       .then((db) => {
+        loadDesign();
         seedDefaults(db);
         seedTemplates(db);
         releasePlannedKcal(db);
+        recalcClimbing(db);
         setState({ ready: true });
       })
       .catch((error: Error) => setState({ ready: false, error }));

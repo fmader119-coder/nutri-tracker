@@ -16,7 +16,15 @@ import { logTraining } from '@/data/training-log';
 import { db } from '@/db/client';
 import { formatDayLabel, isDateKey, toDateKey, todayKey } from '@/domain/dates';
 import type { FitSummary } from '@/domain/fit';
-import { estimateLogged, formatDuration, netFromTotal, RPE_LABEL, SPORT_INFO, SPORTS } from '@/domain/training';
+import {
+  estimateLogged,
+  formatDuration,
+  RPE_LABEL,
+  SPORT_INFO,
+  SPORTS,
+  WATCH_FACTOR,
+  watchNet,
+} from '@/domain/training';
 import { useDay, useTrainingRates } from '@/hooks/use-day';
 import { useTraining } from '@/hooks/use-training';
 import { useTheme } from '@/hooks/use-theme';
@@ -53,7 +61,8 @@ export default function LogTrainingScreen() {
   // Mit Datei gelten Dauer und kcal der Uhr
   const measured = fit ?? (existing?.source === 'fit' ? existing : null);
   const duration = measured ? measured.durationS / 60 : minutes;
-  const watch = measured?.kcalTotal != null ? netFromTotal(measured.kcalTotal, measured.durationS, bodyWeightKg) : null;
+  const watch =
+    measured?.kcalTotal != null ? watchNet(measured.kcalTotal, measured.durationS, bodyWeightKg, sport) : null;
   const kcal =
     watch ?? (rpe != null ? estimateLogged({ sport, minutes: duration, rpe }, bodyWeightKg, rates).kcal : null);
   const fitDate = fit ? toDateKey(new Date(fit.startedAt)) : date;
@@ -208,7 +217,11 @@ export default function LogTrainingScreen() {
             </ThemedText>
             {kcal != null ? (
               <ThemedText type="footnote" themeColor="textSecondary">
-                {watch != null ? 'laut Uhr, ohne Ruheumsatz' : 'geschätzt aus Dauer und RPE'}
+                {watch != null
+                  ? WATCH_FACTOR[sport]
+                    ? 'laut Uhr, ohne Ruheumsatz, fürs Klettern um 30 % gekürzt'
+                    : 'laut Uhr, ohne Ruheumsatz'
+                  : 'geschätzt aus Dauer und RPE'}
               </ThemedText>
             ) : null}
           </View>

@@ -16,7 +16,7 @@ Cloud-Sync optional.
 - Domänenkern in reinem TypeScript (`src/domain`): Nährstoff-Registry, Zielberechnung (g / % / g/kg / Rest),
   Tagesprofil-Auflösung mit Snapshots, Portionen, Barcode-Normalisierung (EAN/UPC), Open-Food-Facts-Mapping
 - Lokale DB: expo-sqlite + Drizzle ORM, Migrationen in `drizzle/`
-- Screens: Tagebuch, Tagesprofil-Auswahl inkl. kcal-Anpassung, Schnelleintrag, Profile + Wochenplan + Körpergewicht, Profil-Editor
+- Screens: Tagebuch, Tagesprofil-Auswahl inkl. kcal-Anpassung, Schnelleintrag, Einstellungen (Profile, Wochenplan), Gewicht, Statistik, Profil-Editor
 - 31 Tests (Vitest), u. a. Repositories gegen die echte Migration (sql.js)
 
 ## Design
@@ -56,12 +56,15 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
 ## Training, Waage & KI
 
 - **Loggen** (`src/app/log-training.tsx`): Dauer und RPE 1–10 sind Pflicht, optional mit FIT-Datei. Erst dann zählt das Training zum kcal-Ziel; Basis ist das Standardprofil (Ruhetag).
-- **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h. Die Anstrengung (RPE 2 / 5 / 8 = locker / mittel / hart) wird dazwischen linear gerechnet.
+- **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h. Klettern und Bouldern rechnen für die ganze Einheit inkl. Pausen (3,0–4,3 MET, Annahme: rund ein Drittel Kletterzeit), Uhrwerte zählen dort zu 70 %. Die Anstrengung (RPE 2 / 5 / 8 = locker / mittel / hart) wird dazwischen linear gerechnet.
 - **FIT-Dateien** (Suunto, Garmin …) beim Loggen; der Verlauf steht unten im Tab Training. Die KI schätzt die Netto-kcal, übernommen wird höchstens ±30 % um Uhr- und RPE-Wert. Auswertung mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
-- **KI** (Profile → KI; Schlüssel nur auf dem Gerät gespeichert): wertet FIT-Trainings aus (kcal und Einschätzung) und liest Nährwerttabellen ab.
+- **KI** (Einstellungen → KI; Schlüssel nur auf dem Gerät gespeichert): wertet FIT-Trainings aus (kcal und Einschätzung) und liest Nährwerttabellen ab.
   - **Gemini (Standard, kostenlos):** Schlüssel in [Google AI Studio](https://aistudio.google.com/apikey) erstellen. Die App wählt beim Speichern automatisch das neueste verfügbare Flash-Modell. Kostenloses Kontingent mit Tageslimits; Google kann Eingaben im Gratis-Kontingent zur Produktverbesserung nutzen.
   - **Claude (optional, kostenpflichtig):** eigener Anthropic-Schlüssel, Modell `claude-opus-5-5`, serverseitige Fallbacks aktiv.
-- **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import unter Profile → Körpergewicht.
+- **Gewicht** (Tab): pro Tag eintragen, ändern, löschen; Verlauf über 30/90 Tage, 1 Jahr oder alles.
+- **Statistik** (Tab, `src/domain/stats.ts`): Kalorien, Protein, Fett oder Kohlenhydrate für den ganzen Tag oder eine Mahlzeit über einen wählbaren Zeitraum, mit Ziel, Vergleich zum Zeitraum davor und Mahlzeiten im Vergleich. Tage ohne Einträge zählen nicht mit; ab 32 Tagen Wochendurchschnitte.
+- **Einstellungen** (Zahnrad auf der Startseite): Design (Auto, Hell, Schiefer, Nacht; pro Gerät), Verteilung auf die Mahlzeiten, zweiter Snack, Tagesprofile, Wochenplan, KI.
+- **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import im Tab Gewicht.
 
 ## Entwickeln
 

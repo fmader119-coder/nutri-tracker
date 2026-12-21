@@ -41,7 +41,7 @@ function currentAsk(): tasks.Ask {
     );
   }
   if (provider === 'claude') return claudeAsk(claudeKey!);
-  throw new tasks.AiError('Bitte zuerst einen KI-Schlüssel unter „Profile → KI“ hinterlegen.');
+  throw new tasks.AiError('Bitte zuerst einen KI-Schlüssel unter „Einstellungen → KI“ hinterlegen.');
 }
 
 export const hasAi = () => !!(getLocal(db, 'geminiApiKey') || getLocal(db, 'anthropicApiKey'));

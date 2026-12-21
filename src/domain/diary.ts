@@ -4,17 +4,55 @@
 import type { ResolvedTargets } from './goals';
 import { energyFromMacros, scaleNutrients, sumNutrients, type NutrientMap } from './nutrients';
 
-export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack', 'snack2'] as const;
 export type Meal = (typeof MEALS)[number];
 export const MEAL_LABEL_DE: Record<Meal, string> = {
   breakfast: 'Frühstück',
   lunch: 'Mittagessen',
   dinner: 'Abendessen',
-  snack: 'Snacks',
+  snack: 'Snack',
+  snack2: 'Snack 2',
+};
+/** Kurz, für schmale Auswahlleisten */
+export const MEAL_SHORT_DE: Record<Meal, string> = {
+  breakfast: 'Früh',
+  lunch: 'Mittag',
+  dinner: 'Abend',
+  snack: 'Snack',
+  snack2: 'Snack 2',
 };
 
-/** Anteil des Tagesziels je Mahlzeit – übliche Aufteilung, zusammen 100 %. */
-export const MEAL_SHARE: Record<Meal, number> = { breakfast: 0.25, lunch: 0.35, dinner: 0.3, snack: 0.1 };
+/** Aufteilung des Tagesziels in Prozent (zusammen 100) und ob es einen zweiten Snack gibt. */
+export interface MealPlan {
+  secondSnack: boolean;
+  percent: Record<Meal, number>;
+}
+
+export const DEFAULT_MEAL_PLAN: MealPlan = {
+  secondSnack: false,
+  percent: { breakfast: 25, lunch: 35, dinner: 30, snack: 10, snack2: 0 },
+};
+
+export const percentSum = (plan: MealPlan): number => MEALS.reduce((sum, m) => sum + plan.percent[m], 0);
+
+/** Zweiten Snack ein-/ausschalten; seine Prozente gehen von der größten Mahlzeit ab bzw. dorthin zurück. */
+export function withSecondSnack(plan: MealPlan, on: boolean): MealPlan {
+  if (plan.secondSnack === on) return plan;
+  const largest = MEALS.filter((m) => m !== 'snack2').reduce((a, b) => (plan.percent[b] > plan.percent[a] ? b : a));
+  const moved = on ? 10 : plan.percent.snack2;
+  return {
+    secondSnack: on,
+    percent: {
+      ...plan.percent,
+      [largest]: plan.percent[largest] + (on ? -moved : moved),
+      snack2: on ? moved : 0,
+    },
+  };
+}
+
+/** Sichtbare Mahlzeiten; ein abgeschalteter zweiter Snack bleibt an Tagen mit Einträgen sichtbar. */
+export const visibleMeals = (plan: MealPlan, entries: readonly { meal: Meal }[] = []): Meal[] =>
+  MEALS.filter((m) => m !== 'snack2' || plan.secondSnack || entries.some((e) => e.meal === 'snack2'));
 
 export type BaseUnit = 'g' | 'ml';
 
@@ -98,12 +136,16 @@ const progress = (consumed: number, target: number): Progress => ({
   ratio: target > 0 ? consumed / target : 0,
 });
 
-export function summarizeDay(entries: readonly DiaryEntryLike[], targets: ResolvedTargets): DaySummary {
+export function summarizeDay(
+  entries: readonly DiaryEntryLike[],
+  targets: ResolvedTargets,
+  plan: MealPlan = DEFAULT_MEAL_PLAN,
+): DaySummary {
   const { total, coverage } = sumNutrients(entries.map((e) => e.nutrients));
   const byMeal = Object.fromEntries(
     MEALS.map((meal) => {
       const sum = sumNutrients(entries.filter((e) => e.meal === meal).map((e) => e.nutrients)).total;
-      const share = MEAL_SHARE[meal];
+      const share = plan.percent[meal] / 100;
       return [
         meal,
         {

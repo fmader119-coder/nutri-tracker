@@ -23,10 +23,17 @@ import { db } from '@/db/client';
 import { useLiveQuery } from '@/db/live';
 import { diaryEntries, foods } from '@/db/schema';
 import { todayKey } from '@/domain/dates';
-import { MEALS, nutrientsForPortion, type Meal, type Portion, type Serving } from '@/domain/diary';
+import {
+  MEAL_SHORT_DE,
+  visibleMeals,
+  nutrientsForPortion,
+  type Meal,
+  type Portion,
+  type Serving,
+} from '@/domain/diary';
+import { useProfiles } from '@/hooks/use-day';
 import { NUTRIENTS, type NutrientKey } from '@/domain/nutrients';
 
-const MEAL_SHORT: Record<Meal, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snack' };
 const DETAIL_KEYS: NutrientKey[] = ['sugar', 'saturatedFat', 'fiber', 'salt'];
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -45,6 +52,7 @@ export default function FoodScreen() {
   const food = useLiveQuery(() => foodQuery(db, params.id).get(), [foods]);
   // Mit `entry` wird ein vorhandener Eintrag geändert statt ein neuer angelegt
   const entry = useLiveQuery(() => (params.entry ? entryQuery(db, params.entry).get() : undefined), [diaryEntries]);
+  const { settings } = useProfiles();
   const [meal, setMeal] = useState<Meal>(params.meal ?? 'snack');
   // 'base' = g/ml, sonst Portions-ID
   const [unit, setUnit] = useState<string | null>(null);
@@ -189,7 +197,11 @@ export default function FoodScreen() {
             </Banner>
           ) : null}
 
-          <Segmented options={MEALS.map((m) => ({ value: m, label: MEAL_SHORT[m] }))} value={meal} onChange={setMeal} />
+          <Segmented
+            options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
+            value={meal}
+            onChange={setMeal}
+          />
           {error ? <Banner>{error}</Banner> : null}
           <Button title={entry ? 'Änderung speichern' : 'Hinzufügen'} onPress={save} disabled={!portion} />
         </ScrollView>

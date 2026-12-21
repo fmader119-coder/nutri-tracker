@@ -1,67 +1,44 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { Glow } from '@/components/ui/surface';
-import {
-  Banner,
-  Button,
-  Chip,
-  formatNumber,
-  NumberField,
-  parseNumber,
-  Section,
-  Separator,
-} from '@/components/ui/primitives';
-import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
+import { NavButton } from '@/components/ui/nav-button';
+import { Banner, Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
+import { Colors, MaxContentWidth, Spacing, type ThemeName } from '@/constants/theme';
 import { setSetting } from '@/data/settings';
-import { setWeight } from '@/data/weights';
 import { db } from '@/db/client';
 import { ISO_WEEKDAYS, todayKey, WEEKDAY_SHORT_DE } from '@/domain/dates';
+import { MEAL_LABEL_DE, percentSum, visibleMeals, withSecondSnack, type Meal, type MealPlan } from '@/domain/diary';
 import { describeWarning, resolveGoalSpec } from '@/domain/goals';
 import { useAi } from '@/ai';
 import { useBodyWeight, useProfiles } from '@/hooks/use-day';
+import { setDesign, useDesign, type Design } from '@/hooks/use-design';
 import { useTheme } from '@/hooks/use-theme';
 
-export default function ProfilesScreen() {
+export default function SettingsScreen() {
   const { active, settings } = useProfiles();
   const weight = useBodyWeight(todayKey());
   const theme = useTheme();
   const ai = useAi();
-  const [weightText, setWeightText] = useState('');
-  const [weightError, setWeightError] = useState<string | null>(null);
-
-  const saveWeight = () => {
-    const kg = parseNumber(weightText);
-    try {
-      if (kg === undefined) throw new Error('Bitte ein Gewicht eingeben.');
-      setWeight(db, todayKey(), kg);
-      setWeightText('');
-      setWeightError(null);
-    } catch (e) {
-      setWeightError((e as Error).message);
-    }
-  };
-
+  const base = active.find((p) => p.id === settings.defaultProfileId) ?? active[0];
+  const standard = base ? resolveGoalSpec(base.spec, { bodyWeightKg: weight }).energyKcal : 0;
   return (
     <ThemedView style={styles.flex}>
-      <Glow />
-      <ScreenTransition kind="tab">
-        <SafeAreaView style={styles.flex} edges={['top']}>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <ThemedText type="largeTitle" accessibilityRole="header" style={styles.title}>
-              Profile
-            </ThemedText>
+      <ScreenTransition kind="push">
+        <SafeAreaView style={styles.flex} edges={['bottom']}>
+          <ScrollView contentContainerStyle={styles.content}>
+            <DesignPicker />
+            <MealPlanEditor saved={settings.mealPlan} energy={standard} />
 
             {/* Profile als gruppierte Liste */}
             <Section
               title="Tagesprofile"
               style={styles.list}
-              footer="Ein Profil legt Kalorien und Makros für eine Art von Tag fest. Im Tagebuch wählst du pro Tag mit einem Tipp ein anderes.">
+              footer="Ein Profil legt Kalorien und Makros für eine Art von Tag fest. Der Wochenplan legt fest, wann welches gilt.">
               {active.map((p, i) => {
                 const t = resolveGoalSpec(p.spec, { bodyWeightKg: weight });
                 const isDefault = settings.defaultProfileId === p.id;
@@ -145,33 +122,8 @@ export default function ProfilesScreen() {
               ))}
             </Section>
 
-            {/* Körpergewicht */}
-            <Section
-              title="Körpergewicht"
-              footer={`${weight ? `Aktuell ${formatNumber(weight, 1)} kg.` : 'Noch kein Gewicht hinterlegt.'} Wird für Ziele in g/kg verwendet, z. B. beim Protein.`}>
-              <View style={styles.weightRow}>
-                <View style={styles.flex}>
-                  <NumberField value={weightText} onChangeText={setWeightText} unit="kg" placeholder="z. B. 80" />
-                </View>
-                <Button title="Speichern" compact onPress={saveWeight} />
-              </View>
-              {weightError ? <Banner>{weightError}</Banner> : null}
-              <Separator />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/weight-import')}
-                style={({ pressed }) => [styles.linkRow, { opacity: pressed ? 0.6 : 1 }]}>
-                <ThemedText type="headline" style={[styles.flex, { color: theme.accentText }]}>
-                  Von Xiaomi-Waage importieren
-                </ThemedText>
-                <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
-              </Pressable>
-            </Section>
-
             {/* KI */}
-            <Section
-              title="KI"
-              footer="Wertet Tagesbeschreibungen aus, schätzt Trainings ein und liest Nährwerttabellen ab. Gemini ist kostenlos.">
+            <Section title="KI" footer="Wertet Trainings aus und liest Nährwerttabellen ab. Gemini ist kostenlos.">
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/ai-settings')}
@@ -192,19 +144,169 @@ export default function ProfilesScreen() {
   );
 }
 
+const DESIGN_OPTIONS: { value: Design; label: string; hint: string; preview: ThemeName[] }[] = [
+  { value: 'system', label: 'Auto', hint: 'wie das Handy', preview: ['light', 'dark'] },
+  { value: 'light', label: 'Hell', hint: 'freundlich', preview: ['light'] },
+  { value: 'dark', label: 'Schiefer', hint: 'gedämpft', preview: ['dark'] },
+  { value: 'night', label: 'Nacht', hint: 'fast schwarz', preview: ['night'] },
+];
+
+function DesignPicker() {
+  const theme = useTheme();
+  const design = useDesign();
+  return (
+    <Section title="Design" style={styles.designs}>
+      {DESIGN_OPTIONS.map((o) => {
+        const selected = o.value === design;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={`${o.label}, ${o.hint}`}
+            onPress={() => setDesign(o.value)}
+            style={({ pressed }) => [styles.design, { opacity: pressed ? 0.7 : 1 }]}>
+            <View style={[styles.preview, { borderColor: selected ? theme.accent : theme.separator }]}>
+              {o.preview.map((name) => (
+                <DesignPreview key={name} name={name} />
+              ))}
+            </View>
+            <ThemedText
+              type="footnote"
+              numberOfLines={1}
+              style={selected ? { color: theme.accentText, fontWeight: 700 } : null}>
+              {o.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </Section>
+  );
+}
+
+/** Miniatur der Startseite in den Farben des Designs */
+function DesignPreview({ name }: { name: ThemeName }) {
+  const c = Colors[name];
+  return (
+    <View style={[styles.mini, { backgroundColor: c.background }]}>
+      <View style={[styles.miniHero, { backgroundColor: c.heroFrom }]}>
+        <View style={[styles.miniRing, { borderColor: c.accent }]} />
+      </View>
+      {(['carbs', 'protein', 'fat'] as const).map((m) => (
+        <View key={m} style={[styles.miniCard, { backgroundColor: c.backgroundElement }]}>
+          <View style={[styles.miniBar, { backgroundColor: c[m] }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const STEP = 5;
+
+function MealPlanEditor({ saved, energy }: { saved: MealPlan; energy: number }) {
+  // Zwischenstände (Summe ≠ 100 %) bleiben hier und werden erst gespeichert, wenn die Verteilung aufgeht
+  const [draft, setDraft] = useState<MealPlan | null>(null);
+  const plan = draft ?? saved;
+  const sum = percentSum(plan);
+
+  const change = (meal: Meal, by: number) => {
+    const next = { ...plan, percent: { ...plan.percent, [meal]: Math.max(0, plan.percent[meal] + by) } };
+    if (percentSum(next) === 100) {
+      setSetting(db, 'mealPlan', next);
+      setDraft(null);
+    } else setDraft(next);
+  };
+
+  return (
+    <Section
+      title="Mahlzeiten"
+      footer={`Anteil am Tagesziel${energy > 0 ? `, Beispiel mit ${formatNumber(energy)} kcal` : ''}. Gilt für alle Tage, auch vergangene.`}>
+      {visibleMeals(plan).map((meal, i) => (
+        <View key={meal} style={styles.mealBlock}>
+          {i > 0 ? <Separator /> : null}
+          <View style={styles.mealRow}>
+            <View style={styles.flex}>
+              <ThemedText type="headline">{MEAL_LABEL_DE[meal]}</ThemedText>
+              {energy > 0 ? (
+                <ThemedText type="footnote" themeColor="textSecondary" style={styles.tabular}>
+                  {formatNumber((energy * plan.percent[meal]) / 100)} kcal
+                </ThemedText>
+              ) : null}
+            </View>
+            <NavButton
+              label="−"
+              a11y={`${MEAL_LABEL_DE[meal]} weniger`}
+              disabled={plan.percent[meal] <= 0}
+              onPress={() => change(meal, -STEP)}
+            />
+            <ThemedText type="headline" style={[styles.tabular, styles.percent]}>
+              {plan.percent[meal]} %
+            </ThemedText>
+            <NavButton
+              label="+"
+              a11y={`${MEAL_LABEL_DE[meal]} mehr`}
+              disabled={plan.percent[meal] >= 100}
+              onPress={() => change(meal, STEP)}
+            />
+          </View>
+        </View>
+      ))}
+      {sum !== 100 ? (
+        <Banner>
+          {`Summe ${sum} % – ${sum < 100 ? `noch ${100 - sum} % verteilen` : `${sum - 100} % zu viel`}. Gespeichert wird erst bei 100 %.`}
+        </Banner>
+      ) : null}
+      <Separator />
+      <View style={styles.mealRow}>
+        <View style={styles.flex}>
+          <ThemedText type="headline">Zweiter Snack</ThemedText>
+          <ThemedText type="footnote" themeColor="textSecondary">
+            Bekommt 10 % von der größten Mahlzeit
+          </ThemedText>
+        </View>
+        <Switch
+          accessibilityLabel="Zweiter Snack"
+          value={saved.secondSnack}
+          onValueChange={(on) => {
+            setDraft(null);
+            setSetting(db, 'mealPlan', withSecondSnack(saved, on));
+          }}
+        />
+      </View>
+    </Section>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   content: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
-    paddingBottom: TabBarClearance,
+    paddingBottom: Spacing.five,
     gap: Spacing.four,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  title: { paddingHorizontal: 4, marginBottom: -Spacing.two },
+  designs: { flexDirection: 'row', gap: 10 },
+  design: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  preview: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    height: 96,
+    borderRadius: 16,
+    borderWidth: 2.5,
+    overflow: 'hidden',
+  },
+  mini: { flex: 1, padding: 6, gap: 4 },
+  miniHero: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  miniRing: { width: 20, height: 20, borderRadius: 10, borderWidth: 3 },
+  miniCard: { height: 10, borderRadius: 4, justifyContent: 'center', paddingHorizontal: 4 },
+  miniBar: { height: 3, borderRadius: 2, width: '70%' },
+  mealBlock: { gap: Spacing.two },
+  mealRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 46 },
+  percent: { width: 54, textAlign: 'center' },
   list: { paddingVertical: 6, paddingHorizontal: 0, gap: 0, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
@@ -225,6 +327,5 @@ const styles = StyleSheet.create({
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52 },
   weekday: { width: 36 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'flex-end' },
-  weightRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
 });

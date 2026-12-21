@@ -80,7 +80,8 @@ export async function assessTraining(
       'wenn es relevant ist. ' +
       'Schätze außerdem den Mehrverbrauch (netto, ohne Ruheumsatz) aus Uhrwert, HF-Verlauf, Dauer, Gewicht und RPE. ' +
       'Uhren überschätzen Kraft und Klettern oft: HF steigt durch Haltearbeit und Pausen zählen mit. ' +
-      'Weiche nur mit gutem Grund von den Referenzwerten ab. Keine medizinischen Diagnosen. Erfinde keine Werte, die nicht in den Daten stehen.',
+      'Beim Klettern und Bouldern ist nur etwa ein Drittel der Zeit Kletterzeit – bleib dort eher niedrig; die ' +
+      'Referenzwerte sind dafür schon gekürzt. Weiche nur mit gutem Grund von den Referenzwerten ab. Keine medizinischen Diagnosen. Erfinde keine Werte, die nicht in den Daten stehen.',
     prompt:
       `Aktuelles Training (Gerätedaten, Suunto mit Brustgurt):\n${describeRow(training)}\n` +
       `Körpergewicht: ${ctx.weightKg} kg. Referenz netto: Uhr ${ctx.watchKcal ?? 'unbekannt'} kcal, ` +

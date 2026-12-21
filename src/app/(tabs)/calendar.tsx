@@ -109,7 +109,7 @@ export default function CalendarScreen() {
             <Section
               title="Trainingsphasen"
               style={styles.list}
-              footer="Eine Phase gilt für einen Zeitraum und enthält deinen Wochenplan. Das kcal-Ziel steigt, sobald du eine Einheit geloggt hast. Außerhalb der Phasen gilt der Wochenplan unter Profile.">
+              footer="Eine Phase gilt für einen Zeitraum und enthält deinen Wochenplan. Das kcal-Ziel steigt, sobald du eine Einheit geloggt hast. Außerhalb der Phasen gilt der Wochenplan in den Einstellungen.">
               {phases.map((p) => {
                 const sum = weekSummary(p.plan, bodyWeightKg, rates);
                 return (

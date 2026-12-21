@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, eq, isNull, sql } from 'drizzle-orm';
 
 import type { DateKey } from '@/domain/dates';
 import { nutrientsForPortion, portionToBaseAmount, quickAddNutrients, type Meal, type Portion } from '@/domain/diary';
@@ -14,6 +14,12 @@ export const entriesForDateQuery = (db: AppDb, date: DateKey) =>
     .from(diaryEntries)
     .where(and(eq(diaryEntries.date, date), isNull(diaryEntries.deletedAt)))
     .orderBy(asc(diaryEntries.loggedAt));
+
+export const entriesBetweenQuery = (db: AppDb, from: DateKey, to: DateKey) =>
+  db
+    .select({ date: diaryEntries.date, meal: diaryEntries.meal, nutrients: diaryEntries.nutrients })
+    .from(diaryEntries)
+    .where(and(between(diaryEntries.date, from, to), isNull(diaryEntries.deletedAt)));
 
 export interface QuickAddInput {
   date: DateKey;

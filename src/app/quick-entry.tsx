@@ -10,14 +10,13 @@ import { Spacing } from '@/constants/theme';
 import { addQuickEntry } from '@/data/diary';
 import { db } from '@/db/client';
 import { todayKey } from '@/domain/dates';
-import { MEALS, type Meal } from '@/domain/diary';
+import { MEAL_SHORT_DE, visibleMeals, type Meal } from '@/domain/diary';
+import { useProfiles } from '@/hooks/use-day';
 import { energyFromMacros } from '@/domain/nutrients';
-
-const MEAL_SHORT: Record<Meal, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snack' };
-const MEAL_OPTIONS = MEALS.map((m) => ({ value: m, label: MEAL_SHORT[m] }));
 
 export default function QuickEntryScreen() {
   const params = useLocalSearchParams<{ date: string; meal: Meal }>();
+  const { settings } = useProfiles();
   const [meal, setMeal] = useState<Meal>(params.meal ?? 'snack');
   const [name, setName] = useState('');
   const [kcal, setKcal] = useState('');
@@ -49,7 +48,11 @@ export default function QuickEntryScreen() {
     <ThemedView style={styles.flex}>
       <ScreenTransition kind="modal">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Segmented options={MEAL_OPTIONS} value={meal} onChange={setMeal} />
+          <Segmented
+            options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
+            value={meal}
+            onChange={setMeal}
+          />
           <TextField
             label="Bezeichnung (optional)"
             value={name}

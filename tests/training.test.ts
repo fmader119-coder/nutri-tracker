@@ -17,14 +17,20 @@ import {
   estimateDay,
   metNetKcal,
   personalRates,
+  watchNet,
   zoneSeconds,
   type PlannedSession,
 } from '@/domain/training';
 import { parseWeightText } from '@/domain/weight-import';
 
 describe('Energieschätzung', () => {
-  it('rechnet Netto-kcal aus MET: (8,8 − 1) × 70 kg × 1,5 h', () => {
-    expect(metNetKcal('bouldering', 'high', 90, 70)).toBeCloseTo(819);
+  it('rechnet Netto-kcal aus MET: (3,9 − 1) × 70 kg × 1,5 h', () => {
+    expect(metNetKcal('bouldering', 'high', 90, 70)).toBeCloseTo(304.5);
+  });
+
+  it('kürzt Uhrwerte beim Klettern (Haltearbeit treibt den Puls), bei anderen Sportarten nicht', () => {
+    expect(watchNet(720, 5400, 80, 'climbing')).toBe(420); // (720 − 120) × 0,7
+    expect(watchNet(720, 5400, 80, 'strength')).toBe(600);
   });
 
   it('nutzt eigene kcal/min aus der Historie, sonst MET', () => {
