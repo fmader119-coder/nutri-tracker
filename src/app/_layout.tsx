@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-nativ
 import { ThemedText } from '@/components/themed-text';
 import { loadBasics, loadPopular } from '@/data/food-db';
 import { seedDefaults } from '@/data/seed';
+import { releasePlannedKcal } from '@/data/day-plans';
 import { seedTemplates } from '@/data/trainings';
 import { Colors } from '@/constants/theme';
 import { initDb } from '@/db/client';
@@ -75,7 +76,7 @@ export default function RootLayout() {
           <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />
           <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
           <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
-          <Stack.Screen name="describe-day" options={{ presentation: 'modal', title: 'Trainingstag beschreiben' }} />
+          <Stack.Screen name="log-training" options={{ presentation: 'modal', title: 'Training loggen' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
           <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
           <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
@@ -94,6 +95,7 @@ function useDatabaseReady() {
       .then((db) => {
         seedDefaults(db);
         seedTemplates(db);
+        releasePlannedKcal(db);
         setState({ ready: true });
       })
       .catch((error: Error) => setState({ ready: false, error }));

@@ -12,7 +12,6 @@ import { Glow } from '@/components/ui/surface';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { addDays, formatDayLabel, formatLongDate, todayKey } from '@/domain/dates';
 import { MEAL_LABEL_DE, MEALS } from '@/domain/diary';
-import { sessionsKcal } from '@/domain/training';
 import { useDay } from '@/hooks/use-day';
 import { selectDate, useSelectedDate } from '@/hooks/use-selected-date';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,13 +23,15 @@ const ROOMY_HEIGHT = 660;
 
 export default function DiaryScreen() {
   const date = useSelectedDate();
-  const { day, training, summary, entries } = useDay(date);
+  const { day, sessions, trainingKcal, summary, entries } = useDay(date);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const bottom =
     Platform.OS === 'web' ? Math.max(insets.bottom, 12) + WEB_TAB_BAR : Math.max(insets.bottom, BottomTabInset);
   const warning = day.targets.warnings[0];
+  /** Geplantes, das noch geloggt werden muss */
+  const open = date <= todayKey() && sessions.done.some((t) => !t);
   const compact = height - insets.top - bottom - (warning ? 40 : 0) < ROOMY_HEIGHT;
 
   return (
@@ -85,7 +86,7 @@ export default function DiaryScreen() {
               </Pressable>
             ) : null}
 
-            <DayHero progress={summary} trainingKcal={sessionsKcal(training?.sessions)} compact={compact} />
+            <DayHero progress={summary} trainingKcal={trainingKcal} trainingOpen={open} compact={compact} />
 
             {/* Mahlzeiten: nur Grundwerte; Produkte und Hinzufügen gibt es in der Mahlzeit selbst */}
             {MEALS.map((meal) => (

@@ -7,14 +7,13 @@
 import { getLocal, setLocal } from '@/data/local';
 import { db } from '@/db/client';
 import type { TrainingRow } from '@/db/schema';
-import type { PlannedSession } from '@/domain/training';
 import { useLocalValue } from '@/hooks/use-training';
 
 import { claudeAsk } from './claude';
 import { GEMINI_FALLBACK_MODEL, geminiAskResilient } from './gemini';
 import * as tasks from './tasks';
 
-export { AiError, type LabelImage, type LabelReading, type ParsedDay } from './tasks';
+export { AiError, type LabelImage, type LabelReading } from './tasks';
 
 export type AiProvider = 'gemini' | 'claude';
 export const AI_NAME: Record<AiProvider, string> = { gemini: 'Gemini', claude: 'Claude' };
@@ -45,6 +44,8 @@ function currentAsk(): tasks.Ask {
   throw new tasks.AiError('Bitte zuerst einen KI-Schlüssel unter „Profile → KI“ hinterlegen.');
 }
 
+export const hasAi = () => !!(getLocal(db, 'geminiApiKey') || getLocal(db, 'anthropicApiKey'));
+
 /** Für die Oberfläche: ist eine KI eingerichtet, und welche? */
 export function useAi(): { provider: AiProvider | null; name: string } {
   const provider = pickProvider({
@@ -55,10 +56,10 @@ export function useAi(): { provider: AiProvider | null; name: string } {
   return { provider, name: provider ? AI_NAME[provider] : 'KI' };
 }
 
-export const describeTrainingDay = (text: string, ctx: { templates: { name: string; sessions: PlannedSession[] }[] }) =>
-  tasks.describeTrainingDay(currentAsk(), text, ctx);
-
-export const assessTraining = (training: TrainingRow, history: TrainingRow[]) =>
-  tasks.assessTraining(currentAsk(), training, history);
+export const assessTraining = (
+  training: TrainingRow,
+  history: TrainingRow[],
+  ctx: Parameters<typeof tasks.assessTraining>[3],
+) => tasks.assessTraining(currentAsk(), training, history, ctx);
 
 export const readNutritionLabel = (image: tasks.LabelImage) => tasks.readNutritionLabel(currentAsk(), image);

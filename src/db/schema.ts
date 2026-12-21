@@ -134,6 +134,12 @@ export const trainings = sqliteTable(
     hrSeries: text('hr_series', { mode: 'json' }).$type<[number, number][]>(),
     device: text('device'),
     note: text('note'),
+    /** Anstrengung 1–10. Gesetzt = geloggt: erst dann zählt das Training zum kcal-Ziel. */
+    rpe: integer('rpe'),
+    /** Position in den geplanten Einheiten des Tages (null = zusätzlich) */
+    planIndex: integer('plan_index'),
+    /** Herkunft von kcalNet: Uhr, Schätzung aus Dauer + RPE oder KI-Auswertung der Uhrdaten */
+    kcalSource: text('kcal_source', { enum: ['watch', 'rpe', 'ai'] }),
     assessment: text('assessment', { mode: 'json' }).$type<TrainingAssessment>(),
     ...syncColumns,
   },
@@ -145,6 +151,9 @@ export interface TrainingAssessment {
   summary: string;
   highlights: string[];
   nextTime: string;
+  /** Von der KI geschätzter Mehrverbrauch und warum */
+  kcalNet?: number;
+  kcalReason?: string;
   createdAt: number;
 }
 

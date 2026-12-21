@@ -27,19 +27,19 @@ export const PHASE_THEME: Record<PhaseColor, ThemeColor> = {
 };
 
 /**
- * Monatsansicht (Mo–So). Farbige Bänder zeigen die Trainingsphasen, Punkte die Einheiten des Tages.
+ * Monatsansicht (Mo–So). Farbige Bänder zeigen die Trainingsphasen, Punkte die Einheiten des Tages (gefüllt = geloggt).
  * Blättern ändert nur den sichtbaren Monat, nicht den gewählten Tag.
  */
 export function MonthCalendar({
   value,
   onChange,
   phases = [],
-  sessionCount,
+  marks,
 }: {
   value: DateKey;
   onChange: (date: DateKey) => void;
   phases?: readonly TrainingPhase[];
-  sessionCount?: (date: DateKey) => number;
+  marks?: (date: DateKey) => { done: number; open: number };
 }) {
   const theme = useTheme();
   const today = todayKey();
@@ -68,7 +68,7 @@ export function MonthCalendar({
         <View key={week[0]} style={styles.row}>
           {week.map((date) => {
             const phase = phaseForDate(phases, date);
-            const count = sessionCount?.(date) ?? 0;
+            const { done, open } = marks?.(date) ?? { done: 0, open: 0 };
             const selected = date === value;
             const outside = monthStart(date) !== month;
             const first = phase && (date === phase.startDate || isoWeekday(date) === 1);
@@ -82,7 +82,8 @@ export function MonthCalendar({
                   formatLongDate(date),
                   date === today ? 'heute' : null,
                   phase ? `Phase ${phase.name}` : null,
-                  count ? `${count} ${count === 1 ? 'Training' : 'Trainings'}` : null,
+                  done ? `${done} geloggt` : null,
+                  open ? `${open} geplant` : null,
                 ]
                   .filter(Boolean)
                   .join(', ')}
@@ -110,8 +111,16 @@ export function MonthCalendar({
                   ]}
                 />
                 <View style={styles.dots}>
-                  {Array.from({ length: Math.min(count, 3) }, (_, i) => (
-                    <View key={i} style={[styles.dot, { backgroundColor: theme.text }]} />
+                  {Array.from({ length: Math.min(done + open, 3) }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.dot,
+                        i < done
+                          ? { backgroundColor: theme.accentText, borderColor: theme.accentText }
+                          : { borderColor: theme.textSecondary },
+                      ]}
+                    />
                   ))}
                 </View>
               </Pressable>
@@ -135,6 +144,6 @@ const styles = StyleSheet.create({
   band: { height: 4, alignSelf: 'stretch' },
   bandStart: { marginLeft: 5, borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
   bandEnd: { marginRight: 5, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  dots: { flexDirection: 'row', gap: 3, height: 6 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
+  dots: { flexDirection: 'row', gap: 2, height: 7 },
+  dot: { width: 6, height: 6, borderRadius: 3, borderWidth: 1 },
 });

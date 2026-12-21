@@ -3,7 +3,7 @@ import { entriesForDateQuery } from '@/data/diary';
 import { profilesQuery, rowToProfile } from '@/data/profiles';
 import { parseSettings, settingsQuery } from '@/data/settings';
 import { phasesQuery, rowToPhase } from '@/data/phases';
-import { trainingRates } from '@/data/trainings';
+import { loggedQuery, sumLogged, trainingRates, trainingsForDateQuery } from '@/data/trainings';
 import { latestWeightQuery } from '@/data/weights';
 import { db } from '@/db/client';
 import { useLiveQuery } from '@/db/live';
@@ -20,7 +20,7 @@ import type { DateKey } from '@/domain/dates';
 import { resolveDayTargets, sortProfiles, usesPlan } from '@/domain/day-plan';
 import { summarizeDay } from '@/domain/diary';
 import { plannedTraining } from '@/domain/phases';
-import { sessionsKcal } from '@/domain/training';
+import { bakedKcal, matchSessions } from '@/domain/training';
 
 /** Reaktive Profile + Einstellungen (Wochenplan, Standardprofil). */
 export function useProfiles() {
@@ -49,6 +49,14 @@ export function useDayPlanRows() {
   return new Map(rows.map((r) => [r.date, r]));
 }
 
+/** Geloggte Trainings nach Datum (für den Kalender). */
+export function useLoggedByDate() {
+  const rows = useLiveQuery(() => loggedQuery(db).all(), [trainings]);
+  const map = new Map<DateKey, typeof rows>();
+  for (const r of rows) map.set(r.date, [...(map.get(r.date) ?? []), r]);
+  return map;
+}
+
 /** Eigene kcal/min je Sportart (für Schätzungen). */
 export function useTrainingRates() {
   return useLiveQuery(() => trainingRates(db), [trainings]);
@@ -66,7 +74,8 @@ export function useDay(date: DateKey) {
 
   const dayPlan = rowToDayPlan(planRow);
   const planned = usesPlan(dayPlan) ? plannedTraining(phases, date, bodyWeightKg, rates) : null;
-  /** Was heute wirklich ansteht: Auswahl für den Tag, sonst laut Phase */
+  const logged = useLiveQuery(() => trainingsForDateQuery(db, date).all(), [trainings]).filter((t) => t.rpe != null);
+  /** Was theoretisch ansteht: Auswahl für den Tag, sonst laut Phase */
   const training = (dayPlan ? planRow?.training : null) ?? planned;
   const day = resolveDayTargets({
     date,
@@ -76,10 +85,27 @@ export function useDay(date: DateKey) {
     defaultProfileId: settings.defaultProfileId,
     bodyWeightKg,
     planned,
+    loggedKcal: sumLogged(logged),
   });
   /** Eigene Anpassung ohne das Training */
-  const manualDelta = day.energyDeltaKcal - sessionsKcal(training?.sessions);
+  const manualDelta = (dayPlan?.energyDeltaKcal ?? 0) - bakedKcal(dayPlan ? planRow?.training : null);
+  /** kcal aus Trainings, die im Ziel stecken */
+  const trainingKcal = day.energyDeltaKcal - manualDelta;
+  const sessions = matchSessions(training?.sessions ?? [], logged);
   const summary = summarizeDay(entries, day.targets);
 
-  return { day, dayPlan, training, manualDelta, phases, summary, entries, profiles: active, settings, bodyWeightKg };
+  return {
+    day,
+    dayPlan,
+    training,
+    sessions,
+    trainingKcal,
+    manualDelta,
+    phases,
+    summary,
+    entries,
+    profiles: active,
+    settings,
+    bodyWeightKg,
+  };
 }

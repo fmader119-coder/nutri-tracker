@@ -176,19 +176,18 @@ describe('Trainingstage & gespeicherte Trainings', () => {
     expect(listTemplates(db)).toHaveLength(5);
   });
 
-  it('setzt Ruhetag + Mehrverbrauch als kcal-Anpassung und kann es zurücknehmen', () => {
+  it('geplantes Training ändert das Ziel nicht, nur die Basis (Ruhetag)', () => {
     const base = resolveDay(db, DAY).targets.energyKcal;
     const tpl = listTemplates(db)[0];
     const est = estimateDay(tpl.sessions, 80);
     setDayTraining(db, DAY, { label: tpl.name, templateId: tpl.id, source: 'template', sessions: est.sessions });
     const day = resolveDay(db, DAY);
     expect(day.profileName).toBe('Ruhetag');
-    expect(day.energyDeltaKcal).toBe(est.totalKcal);
-    expect(day.targets.energyKcal).toBe(base + est.totalKcal);
+    expect(day.energyDeltaKcal).toBe(0);
+    expect(day.targets.energyKcal).toBe(base);
     expect(getDayTraining(db, DAY)?.label).toBe(tpl.name);
 
     clearDayTraining(db, DAY);
-    expect(resolveDay(db, DAY).targets.energyKcal).toBe(base);
     expect(getDayTraining(db, DAY)?.sessions).toEqual([]);
   });
 

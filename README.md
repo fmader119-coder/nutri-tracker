@@ -45,20 +45,20 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
 ## Kalender & Trainingsphasen
 
 - **Kalender:** Monatsansicht zum Wechseln des Tages (gemeinsam mit dem Tagebuch); farbige Bänder sind Phasen, Punkte
-  die Einheiten eines Tages.
+  die Einheiten eines Tages (gefüllt = geloggt).
 - **Trainingsphase** (`training_phases`): Name, Farbe, Zeitraum und ein Wochenplan mit Einheiten (Sportart, Dauer,
   Intensität, Tageszeit), der sich jede Woche wiederholt. Phasen überschneiden sich nicht.
-- **Tagesziel** in einer Phase = Standardprofil (Ruhetag) + geschätzter Mehrverbrauch der Einheiten dieses Wochentags +
-  eigene Anpassung. Außerhalb der Phasen gilt der Wochenplan der Profile.
-- **Einzelne Tage** lassen sich abweichend festlegen (Vorlage, Beschreibung, trainingsfrei, Profil). Beim ersten Eintrag
+- **Tagesziel** in einer Phase = Standardprofil (Ruhetag) + kcal der **geloggten** Trainings + eigene Anpassung. Geplante
+  Einheiten sind nur eine Vorschau. Außerhalb der Phasen gilt der Wochenplan der Profile.
+- **Einzelne Tage** lassen sich abweichend festlegen (Vorlage, trainingsfrei, Profil). Beim ersten Eintrag
   wird das Ziel eingefroren; eine Planänderung wirkt ab heute, Vergangenes bleibt.
 
 ## Training, Waage & KI
 
-- **Trainingstage:** Vorlagen wie „Klettern vormittags + Kraft nachmittags“ (und umgekehrt), Bouldern, Kraft. Basis ist das Standardprofil (Ruhetag), der geschätzte Mehrverbrauch kommt als kcal-Anpassung dazu.
-- **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h.
-- **FIT-Upload** (Suunto, Garmin …) mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
-- **KI** (Profile → KI; Schlüssel nur auf dem Gerät gespeichert): wandelt eine Tagesbeschreibung in Einheiten um, schätzt Trainings ein und liest Nährwerttabellen ab.
+- **Loggen** (`src/app/log-training.tsx`): Dauer und RPE 1–10 sind Pflicht, optional mit FIT-Datei. Erst dann zählt das Training zum kcal-Ziel; Basis ist das Standardprofil (Ruhetag).
+- **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h. Die Anstrengung (RPE 2 / 5 / 8 = locker / mittel / hart) wird dazwischen linear gerechnet.
+- **FIT-Dateien** (Suunto, Garmin …) beim Loggen; der Verlauf steht unten im Tab Training. Die KI schätzt die Netto-kcal, übernommen wird höchstens ±30 % um Uhr- und RPE-Wert. Auswertung mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
+- **KI** (Profile → KI; Schlüssel nur auf dem Gerät gespeichert): wertet FIT-Trainings aus (kcal und Einschätzung) und liest Nährwerttabellen ab.
   - **Gemini (Standard, kostenlos):** Schlüssel in [Google AI Studio](https://aistudio.google.com/apikey) erstellen. Die App wählt beim Speichern automatisch das neueste verfügbare Flash-Modell. Kostenloses Kontingent mit Tageslimits; Google kann Eingaben im Gratis-Kontingent zur Produktverbesserung nutzen.
   - **Claude (optional, kostenpflichtig):** eigener Anthropic-Schlüssel, Modell `claude-opus-5-5`, serverseitige Fallbacks aktiv.
 - **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import unter Profile → Körpergewicht.

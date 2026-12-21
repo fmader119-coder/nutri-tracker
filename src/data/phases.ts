@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull } from 'drizzle-orm';
 import { todayKey, type DateKey } from '@/domain/dates';
 import { uuidv7 } from '@/domain/ids';
 import { phaseForDate, validatePhase, type TrainingPhase } from '@/domain/phases';
-import { sessionsKcal } from '@/domain/training';
+import { bakedKcal } from '@/domain/training';
 import type { AppDb } from '@/db/types';
 import { dayPlans, trainingPhases, type TrainingPhaseRow } from '@/db/schema';
 
@@ -77,7 +77,7 @@ function refreshPlannedDays(db: AppDb, today: DateKey, now: number): void {
         snapshot: null,
         training: null,
         // eigene Anpassung (±) behalten
-        energyDeltaKcal: row.energyDeltaKcal - sessionsKcal(row.training?.sessions),
+        energyDeltaKcal: row.energyDeltaKcal - bakedKcal(row.training),
       })
       .where(eq(dayPlans.date, row.date))
       .run();

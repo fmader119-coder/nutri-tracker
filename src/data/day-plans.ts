@@ -1,6 +1,6 @@
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, gte, isNull } from 'drizzle-orm';
 
-import type { DateKey } from '@/domain/dates';
+import { todayKey, type DateKey } from '@/domain/dates';
 import {
   createSnapshot,
   FALLBACK_SPEC,
@@ -11,14 +11,14 @@ import {
   type DayTargets,
 } from '@/domain/day-plan';
 import { plannedTraining } from '@/domain/phases';
-import { sessionsKcal, type DayTraining } from '@/domain/training';
+import { bakedKcal, type DayTraining } from '@/domain/training';
 import type { AppDb } from '@/db/types';
 import { dayPlans, type DayPlanRow } from '@/db/schema';
 
 import { listPhases } from './phases';
 import { getProfile, listProfiles } from './profiles';
 import { getSetting } from './settings';
-import { trainingRates } from './trainings';
+import { loggedKcal, trainingRates } from './trainings';
 import { latestWeight } from './weights';
 
 export function rowToDayPlan(row: DayPlanRow | undefined | null): DayPlan | null {
@@ -41,21 +41,23 @@ export function getDayTraining(db: AppDb, date: DateKey): DayTraining | null {
   return row && !row.deletedAt ? (row.training ?? null) : null;
 }
 
+/** Eigene Anpassung (±) ohne die in alten Einträgen mitgezählten Trainings-kcal. */
+const manualDelta = (db: AppDb, date: DateKey) =>
+  (getDayPlan(db, date)?.energyDeltaKcal ?? 0) - bakedKcal(getDayTraining(db, date));
+
 /**
- * Trainingstag übernehmen (Vorlage oder von Claude): Basis ist das Ruhetag-/Standardprofil,
- * der geschätzte Mehrverbrauch der Einheiten kommt als kcal-Anpassung dazu.
+ * Plan für einen Tag abweichend festlegen (Vorlage, trainingsfrei). Basis ist das Ruhetag-/Standardprofil;
+ * das Ziel steigt erst durch geloggte Trainings.
  */
 export function setDayTraining(db: AppDb, date: DateKey, training: DayTraining, now: number = Date.now()): void {
   const baseId = getSetting(db, 'defaultProfileId');
   const base = baseId ? getProfile(db, baseId) : undefined;
-  // Eigene Anpassung (±) behalten, nur das bisherige Training ersetzen
-  const manual = (getDayPlan(db, date)?.energyDeltaKcal ?? 0) - sessionsKcal(getDayTraining(db, date)?.sessions);
-  const total = manual + sessionsKcal(training.sessions);
+  const energyDeltaKcal = manualDelta(db, date);
   db.transaction((tx) => {
     if (base) {
       upsertDayPlan(tx, date, { profileId: base.id, snapshot: createSnapshot(base, latestWeight(tx, date), now) }, now);
     }
-    upsertDayPlan(tx, date, { energyDeltaKcal: total, training }, now);
+    upsertDayPlan(tx, date, { energyDeltaKcal, training: { ...training, theoretical: true } }, now);
   });
 }
 
@@ -105,6 +107,7 @@ export function resolveDay(db: AppDb, date: DateKey): DayTargets {
     defaultProfileId: getSetting(db, 'defaultProfileId'),
     bodyWeightKg: latestWeight(db, date),
     planned: getPlannedTraining(db, date),
+    loggedKcal: loggedKcal(db, date),
   });
 }
 
@@ -115,8 +118,7 @@ export function resolveDay(db: AppDb, date: DateKey): DayTargets {
 export function setDayProfile(db: AppDb, date: DateKey, profileId: string, now: number = Date.now()): void {
   const profile = getProfile(db, profileId);
   if (!profile) throw new Error('Profil nicht gefunden');
-  // Das Profil ersetzt das Training des Tages; die eigene Anpassung (±) bleibt
-  const training = getDayTraining(db, date);
+  // Das Profil ersetzt den Plan des Tages; eigene Anpassung (±) und geloggte Trainings bleiben
   upsertDayPlan(
     db,
     date,
@@ -124,7 +126,7 @@ export function setDayProfile(db: AppDb, date: DateKey, profileId: string, now: 
       profileId,
       snapshot: createSnapshot(profile, latestWeight(db, date), now),
       training: null,
-      energyDeltaKcal: (getDayPlan(db, date)?.energyDeltaKcal ?? 0) - sessionsKcal(training?.sessions),
+      energyDeltaKcal: manualDelta(db, date),
     },
     now,
   );
@@ -133,7 +135,7 @@ export function setDayProfile(db: AppDb, date: DateKey, profileId: string, now: 
 /** Eigene Anpassung nur für diesen Tag, z. B. +300 kcal nach einem langen Lauf – zusätzlich zum Training. */
 export function setDayEnergyDelta(db: AppDb, date: DateKey, deltaKcal: number, now: number = Date.now()): void {
   const training = getDayTraining(db, date);
-  upsertDayPlan(db, date, { energyDeltaKcal: Math.round(deltaKcal) + sessionsKcal(training?.sessions) }, now);
+  upsertDayPlan(db, date, { energyDeltaKcal: Math.round(deltaKcal) + bakedKcal(training) }, now);
 }
 
 /** Zurück zum Plan (Trainingsphase bzw. Wochenplan): Auswahl, Snapshot und Anpassung verwerfen. */
@@ -152,12 +154,12 @@ export function resetDay(db: AppDb, date: DateKey, now: number = Date.now()): vo
 export function ensureDaySnapshot(db: AppDb, date: DateKey, now: number = Date.now()): void {
   const plan = getDayPlan(db, date);
   if (plan?.snapshot) return;
-  const planned = usesPlan(plan) ? getPlannedTraining(db, date) : null;
+  const training = getDayTraining(db, date) ?? (usesPlan(plan) ? getPlannedTraining(db, date) : null);
   const picked = pickProfile({
     date,
     dayPlan: plan,
     profiles: listProfiles(db),
-    schedule: planned ? {} : getSetting(db, 'weekSchedule'),
+    schedule: training || loggedKcal(db, date) != null ? {} : getSetting(db, 'weekSchedule'),
     defaultProfileId: getSetting(db, 'defaultProfileId'),
   });
   const snapshot = createSnapshot(
@@ -166,19 +168,40 @@ export function ensureDaySnapshot(db: AppDb, date: DateKey, now: number = Date.n
     now,
     true,
   );
-  const patch = { profileId: picked?.profile.id ?? null, snapshot };
-  upsertDayPlan(
-    db,
-    date,
-    planned
-      ? {
-          ...patch,
-          training: planned,
-          energyDeltaKcal: (plan?.energyDeltaKcal ?? 0) + sessionsKcal(planned.sessions),
-        }
-      : patch,
-    now,
-  );
+  upsertDayPlan(db, date, { profileId: picked?.profile.id ?? null, snapshot, training }, now);
+}
+
+/**
+ * Basisprofil eines eingefrorenen Tages neu bestimmen – nötig, wenn das erste Training geloggt oder das
+ * letzte gelöscht wird (Ruhetag statt z. B. „1× Training“ und umgekehrt). Plan und Anpassung bleiben.
+ */
+export function rebaseDay(db: AppDb, date: DateKey, now: number = Date.now()): void {
+  const plan = getDayPlan(db, date);
+  if (!plan) return;
+  releaseRow(db, date);
+  if (usesPlan(plan)) return;
+  db.update(dayPlans).set({ profileId: null, snapshot: null }).where(eq(dayPlans.date, date)).run();
+  ensureDaySnapshot(db, date, now);
+}
+
+/** Alte Einträge zählten geplantes Training sofort mit: diese kcal herausnehmen. */
+function releaseRow(db: AppDb, date: DateKey): void {
+  const training = getDayTraining(db, date);
+  if (!training || training.theoretical) return;
+  db.update(dayPlans)
+    .set({ energyDeltaKcal: manualDelta(db, date), training: { ...training, theoretical: true }, dirty: true })
+    .where(eq(dayPlans.date, date))
+    .run();
+}
+
+/** Beim App-Start: ab heute zählt nur noch geloggtes Training. Vergangene Tage behalten ihr Ziel. */
+export function releasePlannedKcal(db: AppDb, today: DateKey = todayKey()): void {
+  const rows = db
+    .select({ date: dayPlans.date })
+    .from(dayPlans)
+    .where(and(gte(dayPlans.date, today), isNull(dayPlans.deletedAt)))
+    .all();
+  for (const row of rows) releaseRow(db, row.date);
 }
 
 /**

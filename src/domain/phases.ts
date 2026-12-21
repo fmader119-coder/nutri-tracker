@@ -1,7 +1,7 @@
 /**
  * Trainingsphasen: ein Zeitraum mit einem Wochenplan, der sich wiederholt.
- * Aus Anzahl, Dauer und Intensität der Einheiten eines Tages ergibt sich der Mehrverbrauch,
- * der auf das Standardprofil (Ruhetag) aufgeschlagen wird.
+ * Der Plan sagt, was ansteht und was es ungefähr verbraucht. Zum Tagesziel (Standardprofil = Ruhetag)
+ * kommt der Mehrverbrauch erst, wenn die Einheit mit Dauer und RPE geloggt ist.
  */
 import { daysBetween, isDateKey, ISO_WEEKDAYS, isoWeekday, type DateKey, type IsoWeekday } from './dates';
 import { estimateDay, type DayTraining, type PlannedSession, type Sport } from './training';
@@ -43,7 +43,12 @@ export function plannedTraining(
   const phase = phaseForDate(phases, date);
   if (!phase) return null;
   const { sessions } = estimateDay(phase.plan[isoWeekday(date)] ?? [], weightKg, rates);
-  return { label: sessions.length ? phase.name : `${phase.name} · Ruhetag`, source: 'plan', sessions };
+  return {
+    label: sessions.length ? phase.name : `${phase.name} · Ruhetag`,
+    source: 'plan',
+    theoretical: true,
+    sessions,
+  };
 }
 
 export function weekSummary(plan: PhasePlan, weightKg: number | undefined, rates: Partial<Record<Sport, number>>) {

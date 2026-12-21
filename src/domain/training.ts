@@ -65,19 +65,25 @@ export interface EstimatedSession extends PlannedSession {
   basis: 'history' | 'met';
 }
 
-/** Was am Tag geplant/erledigt ist – gespeichert im Tagesplan. */
+/** Was am Tag geplant ist – gespeichert im Tagesplan. Zum kcal-Ziel zählt nur, was geloggt wurde. */
 export interface DayTraining {
   label: string;
   templateId?: string | null;
   /** plan = aus der Trainingsphase */
   source: 'template' | 'ai' | 'manual' | 'plan';
   sessions: EstimatedSession[];
-  /** Kurze Begründung (z. B. von Claude) */
+  /** Fehlt bei alten Einträgen: dort steckt die Schätzung schon in der kcal-Anpassung des Tages. */
+  theoretical?: true;
+  /** Kurze Begründung (ältere Einträge) */
   rationale?: string;
 }
 
 export const sessionsKcal = (sessions: readonly EstimatedSession[] | undefined): number =>
   (sessions ?? []).reduce((sum, s) => sum + s.kcal, 0);
+
+/** Trainings-kcal, die (nur bei alten Einträgen) schon in der Anpassung des Tages stecken. */
+export const bakedKcal = (training: DayTraining | null | undefined): number =>
+  training && !training.theoretical ? sessionsKcal(training.sessions) : 0;
 
 export interface TrainingTemplate {
   id: string;
@@ -172,6 +178,62 @@ export function estimateDay(
 ): { sessions: EstimatedSession[]; totalKcal: number } {
   const est = sessions.map((s) => estimateSession(s, weightKg, rates));
   return { sessions: est, totalKcal: est.reduce((sum, s) => sum + s.kcal, 0) };
+}
+
+// ── Loggen: Dauer + RPE ─────────────────────────────────────────────────────
+
+/** Anstrengung nach der Borg-Skala CR10 (Session-RPE). */
+export const RPE_LABEL: Record<number, string> = {
+  1: 'sehr leicht',
+  2: 'leicht',
+  3: 'eher leicht',
+  4: 'etwas anstrengend',
+  5: 'anstrengend',
+  6: 'ziemlich anstrengend',
+  7: 'sehr anstrengend',
+  8: 'hart',
+  9: 'fast alles gegeben',
+  10: 'maximal',
+};
+
+/** Zwischen locker (RPE 2), mittel (5) und hart (8) wird linear gerechnet, darüber/darunter fortgesetzt. */
+const byRpe = (rpe: number, v: Record<Intensity, number>) => {
+  const t = (Math.min(10, Math.max(1, rpe)) - 5) / 3;
+  return t < 0 ? v.moderate + t * (v.moderate - v.low) : v.moderate + t * (v.high - v.moderate);
+};
+
+/** Netto-kcal einer erledigten Einheit aus Dauer und RPE: eigene kcal/min, sonst MET. */
+export function estimateLogged(
+  s: { sport: Sport; minutes: number; rpe: number },
+  weightKg: number | undefined,
+  rates: Partial<Record<Sport, number>> = {},
+): { kcal: number; basis: 'history' | 'met' } {
+  const rate = rates[s.sport];
+  if (rate != null) return { kcal: Math.round(rate * s.minutes * byRpe(s.rpe, INTENSITY_FACTOR)), basis: 'history' };
+  const net = (byRpe(s.rpe, MET[s.sport]) - 1) * (weightKg ?? DEFAULT_BODY_WEIGHT_KG) * (s.minutes / 60);
+  return { kcal: Math.max(0, Math.round(net)), basis: 'met' };
+}
+
+/** KI-Schätzung nur in einem plausiblen Rahmen um Uhr- und RPE-Wert übernehmen (±30 %). */
+export function boundKcal(kcal: number, references: readonly number[]): number {
+  const refs = references.filter((r) => r > 0);
+  if (!refs.length) return Math.max(0, Math.round(kcal));
+  return Math.round(Math.min(Math.max(...refs) * 1.3, Math.max(Math.min(...refs) * 0.7, kcal)));
+}
+
+/** Ordnet geloggte Trainings den geplanten Einheiten zu: zuerst nach Position, dann nach Sportart. */
+export function matchSessions<T extends { sport: Sport; planIndex: number | null }>(
+  planned: readonly PlannedSession[],
+  logged: readonly T[],
+): { done: (T | undefined)[]; extra: T[] } {
+  const done: (T | undefined)[] = planned.map((_, i) => logged.find((l) => l.planIndex === i));
+  const rest = logged.filter((l) => !done.includes(l));
+  planned.forEach((s, i) => {
+    if (done[i]) return;
+    const k = rest.findIndex((l) => l.sport === s.sport);
+    if (k >= 0) done[i] = rest.splice(k, 1)[0];
+  });
+  return { done, extra: rest };
 }
 
 // ── Herzfrequenz ────────────────────────────────────────────────────────────

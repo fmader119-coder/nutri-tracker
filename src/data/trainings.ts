@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 
 import type { FitSummary } from '@/domain/fit';
 import { toDateKey } from '@/domain/dates';
@@ -11,7 +11,7 @@ import {
   type TrainingTemplate,
 } from '@/domain/training';
 import type { AppDb } from '@/db/types';
-import { trainings, trainingTemplates, type TrainingAssessment, type TrainingRow } from '@/db/schema';
+import { trainings, trainingTemplates, type TrainingRow } from '@/db/schema';
 
 // ── Vorlagen ────────────────────────────────────────────────────────────────
 
@@ -103,32 +103,13 @@ export function addFitTraining(
   if (existing) return { id: existing.id, duplicate: true };
   const id = uuidv7(now);
   db.insert(trainings)
-    .values({
-      id,
-      date: toDateKey(new Date(fit.startedAt)),
-      startedAt: fit.startedAt,
-      sport: fit.sport,
-      sportRaw: fit.sportRaw,
-      source: 'fit',
-      durationS: fit.durationS,
-      elapsedS: fit.elapsedS,
-      distanceM: fit.distanceM,
-      ascentM: fit.ascentM,
-      kcalTotal: fit.kcalTotal,
-      kcalNet: fit.kcalNet,
-      avgHr: fit.avgHr,
-      maxHr: fit.maxHr,
-      zoneMaxHr: fit.zoneMaxHr,
-      zones: fit.zones,
-      trimp: fit.trimp,
-      hrSeries: fit.hrSeries,
-      device: fit.device,
-      createdAt: now,
-      updatedAt: now,
-    })
+    .values({ id, date: toDateKey(new Date(fit.startedAt)), ...fitValues(fit), createdAt: now, updatedAt: now })
     .run();
   return { id, duplicate: false };
 }
+
+/** Messwerte einer FIT-Datei als Spalten. */
+export const fitValues = (fit: FitSummary) => ({ ...fit, source: 'fit' as const, kcalSource: 'watch' as const });
 
 export function updateTraining(
   db: AppDb,
@@ -142,21 +123,34 @@ export function updateTraining(
     .run();
 }
 
-export function setAssessment(db: AppDb, id: string, assessment: TrainingAssessment, now: number = Date.now()): void {
-  db.update(trainings).set({ assessment, updatedAt: now, dirty: true }).where(eq(trainings.id, id)).run();
-}
-
+/** Nur für training-log.ts; die Oberfläche nutzt `removeTraining`, damit das Tagesziel stimmt. */
 export function deleteTraining(db: AppDb, id: string, now: number = Date.now()): void {
   db.update(trainings).set({ deletedAt: now, updatedAt: now, dirty: true }).where(eq(trainings.id, id)).run();
 }
 
-/** Eigene kcal/min je Sportart aus allen gespeicherten Trainings. */
+/** Alle geloggten Trainings (mit RPE). */
+export const loggedQuery = (db: AppDb) =>
+  db
+    .select()
+    .from(trainings)
+    .where(and(isNull(trainings.deletedAt), isNotNull(trainings.rpe)))
+    .orderBy(asc(trainings.startedAt));
+
+/** Netto-kcal der geloggten Trainings eines Tages; null, wenn nichts geloggt ist. */
+export const sumLogged = (rows: readonly Pick<TrainingRow, 'rpe' | 'kcalNet'>[]): number | null => {
+  const logged = rows.filter((t) => t.rpe != null);
+  return logged.length ? logged.reduce((sum, t) => sum + (t.kcalNet ?? 0), 0) : null;
+};
+
+export const loggedKcal = (db: AppDb, date: string): number | null => sumLogged(trainingsForDateQuery(db, date).all());
+
+/** Eigene kcal/min je Sportart – nur aus gemessenen Trainings, nicht aus eigenen Schätzungen. */
 export function trainingRates(db: AppDb) {
   return personalRates(
     db
       .select({ sport: trainings.sport, durationS: trainings.durationS, kcalNet: trainings.kcalNet })
       .from(trainings)
-      .where(isNull(trainings.deletedAt))
+      .where(and(isNull(trainings.deletedAt), eq(trainings.source, 'fit')))
       .all(),
   );
 }

@@ -13,8 +13,8 @@ import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { formatDayLabel, formatShortDate, isoWeekday, todayKey, type DateKey } from '@/domain/dates';
 import { describeWarning } from '@/domain/goals';
 import { phaseForDate, phaseWeek, weekSummary } from '@/domain/phases';
-import { sessionsKcal } from '@/domain/training';
-import { useDay, useDayPlanRows, useTrainingRates } from '@/hooks/use-day';
+import { matchSessions, sessionsKcal } from '@/domain/training';
+import { useDay, useDayPlanRows, useLoggedByDate, useTrainingRates } from '@/hooks/use-day';
 import { selectDate, useSelectedDate } from '@/hooks/use-selected-date';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -23,19 +23,24 @@ const signed = (n: number) => `${n < 0 ? '−' : '+'}${formatNumber(Math.abs(n))
 export default function CalendarScreen() {
   const theme = useTheme();
   const date = useSelectedDate();
-  const { day, training, manualDelta, phases, bodyWeightKg } = useDay(date);
+  const { day, sessions, training, trainingKcal, manualDelta, phases, bodyWeightKg } = useDay(date);
   const rates = useTrainingRates();
   const rows = useDayPlanRows();
   const phase = phaseForDate(phases, date);
   const week = phase ? phaseWeek(phase, date) : null;
-  const trainingKcal = sessionsKcal(training?.sessions);
+  const logged = useLoggedByDate();
+  const openKcal = sessionsKcal(training?.sessions.filter((_, i) => !sessions.done[i]));
 
-  /** Festgelegte Tage zählen mit ihrem Training, alle anderen laut Phase. */
-  const sessionCount = (d: DateKey) => {
+  /** Geloggte und noch offene Einheiten; festgelegte Tage gehen vor, sonst gilt der Phasenplan. */
+  const marks = (d: DateKey) => {
     const row = rows.get(d);
-    if (row?.training) return row.training.sessions.length;
-    if (row?.snapshot) return 0;
-    return phaseForDate(phases, d)?.plan[isoWeekday(d)]?.length ?? 0;
+    const planned = row?.training
+      ? row.training.sessions
+      : row?.snapshot
+        ? []
+        : (phaseForDate(phases, d)?.plan[isoWeekday(d)] ?? []);
+    const { done, extra } = matchSessions(planned, logged.get(d) ?? []);
+    return { done: done.filter(Boolean).length + extra.length, open: done.filter((t) => !t).length };
   };
 
   const parts = [
@@ -60,7 +65,7 @@ export default function CalendarScreen() {
             </View>
 
             <Card style={styles.calendar}>
-              <MonthCalendar value={date} onChange={selectDate} phases={phases} sessionCount={sessionCount} />
+              <MonthCalendar value={date} onChange={selectDate} phases={phases} marks={marks} />
             </Card>
 
             <Section title={formatDayLabel(date)}>
@@ -80,6 +85,11 @@ export default function CalendarScreen() {
                   onPress={() => router.push({ pathname: '/day-profile', params: { date } })}
                 />
               </View>
+              {openKcal ? (
+                <ThemedText type="footnote" themeColor="textSecondary" style={styles.tabular}>
+                  Mit geplantem Training ca. {formatNumber(day.targets.energyKcal + openKcal)} kcal
+                </ThemedText>
+              ) : null}
               {phase && week ? (
                 <View style={styles.phaseTag}>
                   <View style={[styles.swatch, { backgroundColor: theme[PHASE_THEME[phase.color]] }]} />
@@ -99,7 +109,7 @@ export default function CalendarScreen() {
             <Section
               title="Trainingsphasen"
               style={styles.list}
-              footer="Eine Phase gilt für einen Zeitraum und enthält deinen Wochenplan. Das kcal-Ziel richtet sich jeden Tag nach den geplanten Einheiten. Außerhalb der Phasen gilt der Wochenplan unter Profile.">
+              footer="Eine Phase gilt für einen Zeitraum und enthält deinen Wochenplan. Das kcal-Ziel steigt, sobald du eine Einheit geloggt hast. Außerhalb der Phasen gilt der Wochenplan unter Profile.">
               {phases.map((p) => {
                 const sum = weekSummary(p.plan, bodyWeightKg, rates);
                 return (

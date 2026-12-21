@@ -4,7 +4,8 @@
  * Priorität (höchste zuerst):
  *   1. Eingefrorener Snapshot des Tages (Ziele bleiben stabil, auch wenn das Profil später geändert wird)
  *   2. Für den Tag explizit gewähltes Profil
- *   3. Trainingsphase im Kalender: Standardprofil (Ruhetag) + Mehrverbrauch der geplanten Einheiten
+ *   3. Trainingsphase im Kalender: Standardprofil (Ruhetag)
+ *      Dazu kommen immer die kcal der geloggten Trainings; geplante zählen nicht.
  *   4. Wochenplan (z. B. Mo/Mi/Fr = „1× Training“)
  *   5. Standardprofil
  *   6. Eingebauter Fallback
@@ -13,7 +14,7 @@
 import { addDays, isoWeekday, type DateKey, type IsoWeekday } from './dates';
 import { MACRO_KEYS, resolveGoalSpec, type GoalSpec, type ResolvedTargets } from './goals';
 import { KCAL_PER_G } from './nutrients';
-import { sessionsKcal, type DayTraining } from './training';
+import type { DayTraining } from './training';
 
 export interface GoalProfile {
   id: string;
@@ -73,6 +74,8 @@ export interface ResolveDayInput {
   bodyWeightKg?: number;
   /** Training laut Phase; null = keine Phase an diesem Tag */
   planned?: DayTraining | null;
+  /** Netto-kcal der geloggten Trainings; null = nichts geloggt */
+  loggedKcal?: number | null;
 }
 
 const isActive = (p: GoalProfile) => !p.archivedAt;
@@ -124,7 +127,7 @@ export function applyEnergyDelta(spec: GoalSpec, deltaKcal: number): GoalSpec {
 export const usesPlan = (dayPlan: DayPlan | null | undefined): boolean => !dayPlan?.snapshot && !dayPlan?.profileId;
 
 export function resolveDayTargets(input: ResolveDayInput): DayTargets {
-  const delta = input.dayPlan?.energyDeltaKcal ?? 0;
+  const delta = (input.dayPlan?.energyDeltaKcal ?? 0) + (input.loggedKcal ?? 0);
   const snapshot = input.dayPlan?.snapshot;
 
   if (snapshot) {
@@ -141,19 +144,18 @@ export function resolveDayTargets(input: ResolveDayInput): DayTargets {
     };
   }
 
-  // `delta` ist hier nur die eigene Anpassung; das geplante Training kommt dazu
   const planned = usesPlan(input.dayPlan) ? input.planned : null;
-  const picked = pickProfile(planned ? { ...input, schedule: {} } : input);
+  // Basis ist der Ruhetag, sobald einzeln geplant oder geloggt wird – sonst zählte das Training doppelt
+  const picked = pickProfile(planned || input.loggedKcal != null ? { ...input, schedule: {} } : input);
   const base = picked?.profile.spec ?? FALLBACK_SPEC;
-  const total = delta + sessionsKcal(planned?.sessions);
-  const spec = applyEnergyDelta(base, total);
+  const spec = applyEnergyDelta(base, delta);
   return {
     date: input.date,
     source: planned ? 'plan' : (picked?.source ?? 'fallback'),
     profileId: picked?.profile.id ?? null,
     profileName: picked?.profile.name ?? 'Standard',
     emoji: picked?.profile.emoji ?? '🎯',
-    energyDeltaKcal: total,
+    energyDeltaKcal: delta,
     spec,
     targets: resolveGoalSpec(spec, { bodyWeightKg: input.bodyWeightKg }),
   };

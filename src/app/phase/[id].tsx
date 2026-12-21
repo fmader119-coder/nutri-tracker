@@ -193,7 +193,7 @@ function PhaseEditor({ id, initial, phases }: { id?: string; initial: Draft; pha
             style={styles.list}
             footer={
               sum.count
-                ? `${sum.count} ${sum.count === 1 ? 'Einheit' : 'Einheiten'} · ${formatNumber(sum.minutes / 60, 1)} h pro Woche · im Schnitt +${formatNumber(sum.kcalPerDay)} kcal pro Tag. Der Plan wiederholt sich jede Woche der Phase.`
+                ? `${sum.count} ${sum.count === 1 ? 'Einheit' : 'Einheiten'} · ${formatNumber(sum.minutes / 60, 1)} h pro Woche · im Schnitt +${formatNumber(sum.kcalPerDay)} kcal pro Tag. Der Plan wiederholt sich jede Woche. Die kcal sind eine Vorschau und zählen erst, wenn du die Einheit geloggt hast.`
                 : 'Tippe auf einen Tag und trage deine Einheiten ein. Tage ohne Einheit sind Ruhetage.'
             }>
             {ISO_WEEKDAYS.map((wd, i) => {

@@ -57,10 +57,12 @@ export function EnergyHero({ progress }: { progress: MealProgress }) {
 export function DayHero({
   progress,
   trainingKcal,
+  trainingOpen,
   compact,
 }: {
   progress: MealProgress;
   trainingKcal: number;
+  trainingOpen: boolean;
   compact: boolean;
 }) {
   const { energy } = progress;
@@ -94,7 +96,11 @@ export function DayHero({
         <ThemedText type="footnote" style={styles.strong}>
           {round(energy.target)} kcal
         </ThemedText>
-        {trainingKcal > 0 ? ` · inkl. ${round(trainingKcal)} fürs Training` : ''}
+        {trainingKcal > 0
+          ? ` · inkl. ${round(trainingKcal)} fürs Training`
+          : trainingOpen
+            ? ' · Training noch offen'
+            : ''}
       </ThemedText>
     </HeroCard>
   );

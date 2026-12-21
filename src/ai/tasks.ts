@@ -1,19 +1,11 @@
 /**
  * KI-Aufgaben, unabhängig vom Anbieter (Gemini oder Claude): Schemas, Prompts, Nachbearbeitung.
- * Die App rechnet kcal selbst – die KI versteht nur Text und Bilder.
+ * kcal-Schätzungen der KI übernimmt die App nur in einem plausiblen Rahmen (siehe boundKcal).
  */
 import * as z from 'zod/v4';
 
 import type { TrainingAssessment, TrainingRow } from '@/db/schema';
-import {
-  formatDuration,
-  INTENSITIES,
-  SLOTS,
-  SPORT_INFO,
-  SPORTS,
-  type PlannedSession,
-  type Sport,
-} from '@/domain/training';
+import { formatDuration, SPORT_INFO } from '@/domain/training';
 
 /** Verständliche Fehlermeldung für die Oberfläche. */
 export class AiError extends Error {}
@@ -37,66 +29,6 @@ export interface AskOptions<T extends z.ZodType> {
 /** Eine strukturierte Anfrage an das jeweilige Modell. */
 export type Ask = <T extends z.ZodType>(opts: AskOptions<T>) => Promise<z.infer<T>>;
 
-// ── Trainingstag beschreiben ────────────────────────────────────────────────
-
-const DaySchema = z.object({
-  label: z.string().describe('Kurzer Name für den Tag, z. B. „Klettern + Kraft“'),
-  sessions: z
-    .array(
-      z.object({
-        sport: z.enum(SPORTS),
-        slot: z.enum(SLOTS),
-        minutes: z.number().describe('Reine Trainingsdauer in Minuten (inkl. Pausen zwischen Sätzen/Routen)'),
-        intensity: z.enum(INTENSITIES),
-        note: z.string().nullable().describe('Kurze Zusatzinfo oder null'),
-      }),
-    )
-    .describe('Alle Einheiten des Tages; leer bei Ruhetag'),
-  rationale: z.string().describe('Ein Satz auf Deutsch: welche Annahmen getroffen wurden'),
-});
-
-export type ParsedDay = { label: string; sessions: PlannedSession[]; rationale: string };
-
-export async function describeTrainingDay(
-  ask: Ask,
-  text: string,
-  ctx: { templates: { name: string; sessions: PlannedSession[] }[] },
-): Promise<ParsedDay> {
-  const sports = SPORTS.map((s) => `${s} = ${SPORT_INFO[s].label}`).join(', ');
-  const out = await ask({
-    effort: 'low',
-    maxTokens: 2000,
-    system:
-      'Du wandelst eine kurze deutsche Beschreibung eines Trainingstags in strukturierte Einheiten um. ' +
-      `Sportarten: ${sports}. Tageszeiten: morning = Vormittag, midday = Mittag, afternoon = Nachmittag, evening = Abend. ` +
-      'Intensität: low = locker, moderate = normal, high = hart/Maximalkraft/Projektieren am Limit. ' +
-      'Fehlt die Dauer, nimm typische Werte (Klettern/Bouldern 120 min, Kraft 60 min, Laufen 45 min). ' +
-      'Seilklettern/Vorstieg/Toprope = climbing, Bouldern = bouldering, Fingerboard/Gym/Hanteln = strength. ' +
-      'Erfinde keine Einheiten, die nicht beschrieben sind. Die kcal berechnet die App selbst.',
-    prompt:
-      `Bekannte Vorlagen des Nutzers (nur zur Orientierung):\n${ctx.templates
-        .map(
-          (t) =>
-            `- ${t.name}: ${t.sessions.map((s) => `${s.sport} ${s.slot} ${s.minutes} min ${s.intensity}`).join('; ')}`,
-        )
-        .join('\n')}\n\n` + `Beschreibung des heutigen Tages:\n"""${text.slice(0, 2000)}"""`,
-    schema: DaySchema,
-  });
-  return {
-    label: out.label.slice(0, 60),
-    rationale: out.rationale,
-    sessions: out.sessions
-      .filter((s) => s.minutes > 0)
-      .map((s) => ({
-        sport: s.sport as Sport,
-        slot: s.slot,
-        intensity: s.intensity,
-        minutes: Math.min(600, Math.round(s.minutes)),
-        ...(s.note ? { note: s.note.slice(0, 80) } : {}),
-      })),
-  };
-}
-
 // ── Training einschätzen ────────────────────────────────────────────────────
 
 const AssessmentSchema = z.object({
@@ -104,6 +36,8 @@ const AssessmentSchema = z.object({
   summary: z.string().describe('2–4 Sätze Einschätzung'),
   highlights: z.array(z.string()).describe('2–4 kurze Stichpunkte, z. B. Vergleich zu früheren Einheiten'),
   nextTime: z.string().describe('Ein konkreter Tipp für die nächste Einheit oder Regeneration'),
+  kcalNet: z.number().describe('Geschätzter Mehrverbrauch der ganzen Einheit in kcal, OHNE Ruheumsatz'),
+  kcalReason: z.string().describe('Ein kurzer Satz: warum dieser Wert, verglichen mit der Uhr'),
 });
 
 function describeRow(r: TrainingRow): string {
@@ -113,6 +47,7 @@ function describeRow(r: TrainingRow): string {
     SPORT_INFO[r.sport].label,
     `Dauer ${formatDuration(r.durationS)}`,
     r.kcalTotal != null ? `${r.kcalTotal} kcal laut Uhr` : null,
+    r.rpe != null ? `RPE ${r.rpe}/10` : null,
     r.avgHr != null ? `Ø HF ${r.avgHr}` : null,
     r.maxHr != null ? `max HF ${r.maxHr}` : null,
     r.trimp != null ? `TRIMP ${r.trimp}` : null,
@@ -129,6 +64,7 @@ export async function assessTraining(
   ask: Ask,
   training: TrainingRow,
   history: TrainingRow[],
+  ctx: { weightKg: number; watchKcal: number | null; rpeKcal: number | null },
 ): Promise<TrainingAssessment> {
   const curve = (training.hrSeries ?? [])
     .filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 40)) === 0)
@@ -141,9 +77,14 @@ export async function assessTraining(
       'Du bist ein erfahrener Trainer (Klettern, Kraft, Ausdauer). Schätze ein aufgezeichnetes Training ' +
       'kurz und ehrlich auf Deutsch ein (du-Form): Belastung, Verlauf der Herzfrequenz, Vergleich zu früheren ' +
       'Einheiten derselben Sportart. Bei Klettern/Kraft ist die HF nur ein grober Belastungsindikator – sag das, ' +
-      'wenn es relevant ist. Keine medizinischen Diagnosen. Erfinde keine Werte, die nicht in den Daten stehen.',
+      'wenn es relevant ist. ' +
+      'Schätze außerdem den Mehrverbrauch (netto, ohne Ruheumsatz) aus Uhrwert, HF-Verlauf, Dauer, Gewicht und RPE. ' +
+      'Uhren überschätzen Kraft und Klettern oft: HF steigt durch Haltearbeit und Pausen zählen mit. ' +
+      'Weiche nur mit gutem Grund von den Referenzwerten ab. Keine medizinischen Diagnosen. Erfinde keine Werte, die nicht in den Daten stehen.',
     prompt:
       `Aktuelles Training (Gerätedaten, Suunto mit Brustgurt):\n${describeRow(training)}\n` +
+      `Körpergewicht: ${ctx.weightKg} kg. Referenz netto: Uhr ${ctx.watchKcal ?? 'unbekannt'} kcal, ` +
+      `aus Dauer und RPE ${ctx.rpeKcal ?? 'unbekannt'} kcal.\n` +
       `HF-Verlauf (Minute:HF): ${curve || 'keine HF-Daten'}\n\n` +
       `Frühere Einheiten derselben Sportart (neueste zuerst):\n${
         history.length
