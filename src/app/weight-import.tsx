@@ -8,17 +8,18 @@ import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, formatNumber, Section } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { setWeight } from '@/data/weights';
+import { setWeights } from '@/data/weights';
 import { db } from '@/db/client';
 import { parseWeightText } from '@/domain/weight-import';
 import { useTheme } from '@/hooks/use-theme';
 
 const STEPS = [
-  'Xiaomi Home: bei der Waage „Mit Apple Health synchronisieren“ einschalten und in Health das Schreiben von „Gewicht“ erlauben.',
-  'Kurzbefehle-App → „+“ → Aktion „Gesundheitsproben suchen“: Typ „Gewicht“, Startdatum „in den letzten 30 Tagen“, sortiert nach Startdatum.',
-  'Aktion „Wiederholen mit jedem“ → darin „Text“: Startdatum (Format „ISO 8601“ oder „Kurz“), dann „;“, dann Wert.',
-  'Nach der Wiederholung: „In Zwischenablage kopieren“ (Wiederholungsergebnisse). Kurzbefehl z. B. „Gewicht für NutriTrack“ nennen.',
-  'Kurzbefehl ausführen, NutriTrack öffnen und hier „Aus Zwischenablage einfügen“ tippen.',
+  'Xiaomi Home: bei der Waage „Mit Apple Health synchronisieren“ einschalten und das Schreiben von „Gewicht“ erlauben.',
+  'Kurzbefehle-App → „+“ → nach „Health“ suchen → Aktion „Health-Messungen suchen“. Typ „Gewicht“, Sortieren nach „Startdatum“, „Begrenzen“ aus. Kein weiterer Filter, dann kommen alle Werte.',
+  'Aktion „Mit jedem wiederholen“ hinzufügen. Hinein kommt die Aktion „Text“: Wiederholungsobjekt (Startdatum), dann „;“, dann Wiederholungsobjekt (Wert).',
+  'Nach „Wiederholen beenden“: Aktion „Text kombinieren“ mit den Wiederholungsergebnissen, getrennt durch neue Zeilen.',
+  'Aktion „In Zwischenablage kopieren“. Kurzbefehl benennen, z. B. „Gewicht für NutriTrack“.',
+  'Kurzbefehl ausführen, Zugriff auf Health erlauben, dann hier „Aus Zwischenablage einfügen“ tippen.',
 ];
 
 export default function WeightImportScreen() {
@@ -38,7 +39,7 @@ export default function WeightImportScreen() {
   };
 
   const save = () => {
-    for (const w of parsed) setWeight(db, w.date, w.weightKg);
+    setWeights(db, parsed);
     setMsg({ tone: 'info', text: `${parsed.length} Werte übernommen.` });
     setText('');
     setTimeout(() => router.back(), 600);
@@ -67,7 +68,7 @@ export default function WeightImportScreen() {
 
           <Section
             title="Importieren"
-            footer="Eine Zeile pro Messung, z. B. „2026-12-18;81,4“. Pro Tag zählt die späteste Messung.">
+            footer="Eine Zeile pro Messung, z. B. „2026-12-18;81,4“. Pro Tag zählt die späteste Messung; schon eingetragene Werte dieser Tage werden ersetzt.">
             <Button title="Aus Zwischenablage einfügen" variant="secondary" onPress={paste} />
             <TextInput
               value={text}

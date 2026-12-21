@@ -56,7 +56,8 @@ function findDate(line: string): { date: DateKey; rest: string; minutes: number 
   }
   if (!date || !m) return null;
   let rest = line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length);
-  const t = /(\d{1,2}):(\d{2})(?::\d{2})?/.exec(rest);
+  // Uhrzeit samt Zeitzone (ISO 8601: „T07:10:00+01:00“), damit „01“ nicht als Gewicht gilt
+  const t = /(\d{1,2}):(\d{2})(?::\d{2}(?:[.,]\d+)?)?(?:\s*(?:GMT|UTC)?[+-]\d{1,2}(?::?\d{2})?)?/.exec(rest);
   const minutes = t ? +t[1] * 60 + +t[2] : -1;
   if (t) rest = rest.slice(0, t.index) + ' ' + rest.slice(t.index + t[0].length);
   return { date, rest, minutes };
@@ -67,10 +68,9 @@ export function parseWeightText(text: string): ParsedWeight[] {
   text.split(/\r?\n/).forEach((line, order) => {
     const found = findDate(line);
     if (!found) return;
-    const n = /(\d{2,3}(?:[.,]\d{1,3})?)/.exec(found.rest.replace(/\s+/g, ' '));
-    if (!n) return;
-    const kg = Number(n[1].replace(',', '.'));
-    if (!(kg > 20 && kg < 400)) return;
+    const numbers = (found.rest.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(',', '.')));
+    const kg = numbers.find((n) => n > 20 && n < 400);
+    if (kg === undefined) return;
     const prev = best.get(found.date);
     if (!prev || found.minutes > prev.minutes || (found.minutes === prev.minutes && order > prev.order)) {
       best.set(found.date, { kg: Math.round(kg * 100) / 100, minutes: found.minutes, order });

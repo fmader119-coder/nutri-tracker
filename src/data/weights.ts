@@ -21,6 +21,11 @@ export function deleteWeight(db: AppDb, date: DateKey, now: number = Date.now())
   db.update(bodyWeights).set({ deletedAt: now, updatedAt: now, dirty: true }).where(eq(bodyWeights.date, date)).run();
 }
 
+/** Viele Werte auf einmal (Import); vorhandene Tage werden ersetzt. */
+export function setWeights(db: AppDb, list: readonly { date: DateKey; weightKg: number }[]): void {
+  db.transaction((tx) => list.forEach((w) => setWeight(tx, w.date, w.weightKg)));
+}
+
 export function latestWeight(db: AppDb, date: DateKey): number | undefined {
   return latestWeightQuery(db, date).get()?.weightKg;
 }

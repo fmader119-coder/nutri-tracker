@@ -8,7 +8,7 @@ import { clearDayTraining, getDayTraining, resolveDay, setDayTraining } from '@/
 import { getLocal, setLocal } from '@/data/local';
 import { seedDefaults } from '@/data/seed';
 import { addFitTraining, listTemplates, seedTemplates, trainingRates, trainingsQuery } from '@/data/trainings';
-import { setWeight } from '@/data/weights';
+import { setWeight, setWeights, weightsQuery } from '@/data/weights';
 import type { AppDb } from '@/db/types';
 import * as schema from '@/db/schema';
 import { mapSport, parseFit } from '@/domain/fit';
@@ -21,6 +21,7 @@ import {
   zoneSeconds,
   type PlannedSession,
 } from '@/domain/training';
+import { addDays } from '@/domain/dates';
 import { parseWeightText } from '@/domain/weight-import';
 
 describe('Energieschätzung', () => {
@@ -62,6 +63,32 @@ describe('Herzfrequenz', () => {
     const zones = zoneSeconds(pts, 190); // 120/190 = 63 % → Z2, 170/190 = 89 % → Z4
     expect(zones).toEqual([0, 600, 0, 600, 0]);
     expect(edwardsTrimp(zones)).toBe(60); // 10 min × 2 + 10 min × 4
+  });
+});
+
+describe('Gewicht aus dem Kurzbefehl', () => {
+  it.each([
+    '2026-12-18T07:10:00+01:00;81,4 kg',
+    '2026-12-18T07:10:00+05:30;81,4',
+    '2026-12-18T07:10:00Z;81.4',
+    '18.12.2026, 07:10;81,4 kg',
+    '18. Dez. 2026 um 07:10;81,4 kg',
+    '18. Dezember 2026 um 07:10:00 MEZ;81,40 kg',
+    '2026-12-18;81,4000015258789',
+  ])('liest „%s“', (line) => {
+    expect(parseWeightText(line)).toEqual([{ date: '2026-12-18', weightKg: 81.4 }]);
+  });
+
+  it('übernimmt lange Verläufe auf einmal', async () => {
+    const SQL = await initSqlJs();
+    const db = drizzle(new SQL.Database(), { schema });
+    migrate(db, { migrationsFolder: 'drizzle' });
+    const lines = Array.from(
+      { length: 1500 },
+      (_, i) => `${addDays('2022-01-01', i)}T07:00:00+01:00;${70 + (i % 9) / 10} kg`,
+    );
+    setWeights(db, parseWeightText(lines.join('\n')));
+    expect(weightsQuery(db).all()).toHaveLength(1500);
   });
 });
 
