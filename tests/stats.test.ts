@@ -9,6 +9,8 @@ import { seedDefaults } from '@/data/seed';
 import { getSetting, setSetting } from '@/data/settings';
 import { loadStatDays } from '@/data/stats';
 import { logTraining } from '@/data/training-log';
+import { clearHistory, importHistory } from '@/data/nutrition-history';
+import { parseNutritionText } from '@/domain/nutrition-import';
 import { deleteWeight, latestWeight, setWeight, weightsQuery } from '@/data/weights';
 import * as schema from '@/db/schema';
 import type { AppDb } from '@/db/types';
@@ -50,7 +52,7 @@ describe('Mahlzeitenverteilung', () => {
     expect(getSetting(db, 'mealPlan').secondSnack).toBe(true);
     eat(D, 'snack2', 200);
     const day = loadStatDays(db, D, D).get(D)!;
-    expect(day.byMeal.snack2.energy.target).toBeCloseTo(day.energy.target * 0.1);
+    expect(day.byMeal!.snack2.energy.target).toBeCloseTo(day.energy!.target * 0.1);
   });
 });
 
@@ -61,7 +63,7 @@ describe('Statistik', () => {
     eat(addDays(D, 1), 'lunch', 900);
     const days = loadStatDays(db, D, addDays(D, 1));
     for (const date of [D, addDays(D, 1)]) {
-      expect(days.get(date)!.energy.target).toBe(resolveDay(db, date).targets.energyKcal);
+      expect(days.get(date)!.energy!.target).toBe(resolveDay(db, date).targets.energyKcal);
     }
   });
 
@@ -106,4 +108,43 @@ it('Gewicht: pro Tag eintragen, ändern, löschen', () => {
   expect(latestWeight(db, D)).toBe(80);
   setWeight(db, D, 78);
   expect(latestWeight(db, D)).toBe(78);
+});
+
+describe('Alte Werte aus Apple Health', () => {
+  it.each([
+    ['17. Dez. 2026 um 00:00;2.180 kcal', 'energy', 2180],
+    ['17. Dez. 2026 um 00:00;2.180,5 kcal', 'energy', 2180.5],
+    ['17.12.2026, 00:00;2180,46', 'energy', 2180.5],
+    ['2026-12-17T00:00:00+01:00;9121 kJ', 'energy', 2180],
+    ['17. Dez. 2026 um 00:00;132,46 g', 'protein', 132.5],
+    ['2026-12-17;45.123', 'fat', 45.1],
+    ['17. Dez. 2026 um 08:10;10,5 g\n17. Dez. 2026 um 12:30;20 g', 'fat', 30.5],
+  ] as const)('liest %j', (text, n, value) => {
+    expect(parseNutritionText(text, n).days).toEqual([{ date: '2026-12-17', value }]);
+  });
+
+  it('lässt leere Tage weg und erkennt falsche Einheiten', () => {
+    expect(parseNutritionText('2026-12-17;0 kcal', 'energy').days).toEqual([]);
+    expect(parseNutritionText('2026-12-17;72,4 kg', 'protein').error).toMatch(/kg/);
+    expect(parseNutritionText('2026-12-17;2.180 kcal', 'protein').error).toMatch(/Kalorien/);
+    expect(parseNutritionText('2026-12-17;120 g', 'energy').error).toMatch(/Gramm/);
+  });
+
+  it('zählt in der Statistik ohne Ziel; eigene Einträge haben Vorrang', () => {
+    const next = addDays(D, 1);
+    importHistory(db, 'energy', [
+      { date: D, value: 2000 },
+      { date: next, value: 9999 },
+    ]);
+    importHistory(db, 'protein', [{ date: D, value: 120 }]);
+    eat(next, 'lunch', 1000);
+    const days = loadStatDays(db, D, next);
+    expect(statSeries(days, D, next, 'day', 'energy').map((p) => p.value)).toEqual([2000, 1000]);
+    expect(statSeries(days, D, next, 'day', 'protein')[0]).toMatchObject({ value: 120, target: null });
+    expect(statSeries(days, D, next, 'day', 'fat')[0].value).toBeNull();
+    expect(statSeries(days, D, next, 'lunch', 'energy').map((p) => p.value)).toEqual([null, 1000]);
+    expect(statSummary(days, D, next, 'day', 'energy')).toMatchObject({ average: 1500, days: 2, targetDays: 1 });
+    clearHistory(db);
+    expect(loadStatDays(db, D, next).size).toBe(1);
+  });
 });

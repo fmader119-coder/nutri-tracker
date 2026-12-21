@@ -109,6 +109,19 @@ export const bodyWeights = sqliteTable('body_weights', {
   ...syncColumns,
 });
 
+/**
+ * Importierte Tagessummen (Apple Health) nur für die Statistik – keine Mahlzeiten, keine Einträge im Tagebuch.
+ * null = für diesen Nährwert nichts importiert.
+ */
+export const nutritionHistory = sqliteTable('nutrition_history', {
+  date: text('date').primaryKey(),
+  energy: real('energy'),
+  protein: real('protein'),
+  carbs: real('carbs'),
+  fat: real('fat'),
+  ...syncColumns,
+});
+
 /** Aufgezeichnete Trainings (FIT-Upload) mit Zusammenfassung und ausgedünnter HF-Kurve. */
 export const trainings = sqliteTable(
   'trainings',

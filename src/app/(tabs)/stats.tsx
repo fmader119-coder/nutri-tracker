@@ -21,6 +21,7 @@ import {
   diaryEntries,
   goalProfiles,
   settings as settingsTable,
+  nutritionHistory,
   trainingPhases,
   trainings,
 } from '@/db/schema';
@@ -44,6 +45,7 @@ import {
   statSeries,
   statSummary,
   statUnit,
+  statValue,
   type StatNutrient,
   type StatScope,
 } from '@/domain/stats';
@@ -56,6 +58,7 @@ const PERIODS = [
   { value: '14', label: 'Letzte 14 Tage' },
   { value: '30', label: 'Letzte 30 Tage' },
   { value: '90', label: 'Letzte 90 Tage' },
+  { value: '365', label: 'Letzte 365 Tage' },
   { value: 'custom', label: 'Eigener Zeitraum' },
 ] as const;
 type Period = (typeof PERIODS)[number]['value'];
@@ -75,7 +78,7 @@ export default function StatsScreen() {
   const before = previousRange(from, to);
   const days = useLiveQuery(
     () => loadStatDays(db, previousRange(from, to).from, to),
-    [diaryEntries, dayPlans, goalProfiles, settingsTable, trainingPhases, trainings, bodyWeights],
+    [nutritionHistory, diaryEntries, dayPlans, goalProfiles, settingsTable, trainingPhases, trainings, bodyWeights],
   );
 
   const unit = statUnit(nutrient);
@@ -96,7 +99,9 @@ export default function StatsScreen() {
         : `${pointLabel(p)}: ${weekly ? 'Ø ' : ''}${fmt(p.value)}${p.target ? ` · Ziel ${fmt(p.target)}` : ''}`,
   }));
 
-  const inRange = [...days].filter(([d]) => d >= from).sort(([a], [b]) => (a < b ? 1 : -1));
+  const inRange = [...days]
+    .filter(([d, day]) => d >= from && statValue(day, scope, nutrient))
+    .sort(([a], [b]) => (a < b ? 1 : -1));
   const meals = mealAverages(days, from, to, nutrient, today).filter(
     (m) => m.meal !== 'snack2' || settings.mealPlan.secondSnack || m.average > 0,
   );
@@ -167,7 +172,7 @@ export default function StatsScreen() {
               footer={
                 summary.average == null
                   ? undefined
-                  : `Durchschnitt aus ${summary.days} ${summary.days === 1 ? 'Tag' : 'Tagen'} mit Einträgen${days.has(today) && to === today && summary.days > 0 && inRange.length > 1 ? ', ohne heute' : ''}.${weekly ? ' Ein Balken ist der Durchschnitt einer Woche.' : ''}`
+                  : `Durchschnitt aus ${summary.days} ${summary.days === 1 ? 'Tag' : 'Tagen'} mit Einträgen${inRange[0]?.[0] === today && to === today && summary.days > 0 && inRange.length > 1 ? ', ohne heute' : ''}.${weekly ? ' Ein Balken ist der Durchschnitt einer Woche.' : ''}`
               }>
               {summary.average != null ? (
                 <>
@@ -176,7 +181,7 @@ export default function StatsScreen() {
                       <ThemedText style={styles.big}>{`Ø ${fmt(summary.average)}`}</ThemedText>
                       <ThemedText type="footnote" themeColor="textSecondary">
                         {summary.target
-                          ? `Ziel ${fmt(summary.target)} · an ${summary.onTarget} von ${summary.days} Tagen getroffen (±10 %)`
+                          ? `Ziel ${fmt(summary.target)} · an ${summary.onTarget} von ${summary.targetDays} Tagen getroffen (±10 %)`
                           : 'pro Tag'}
                       </ThemedText>
                       <ThemedText type="footnote" themeColor="textSecondary">
@@ -192,10 +197,14 @@ export default function StatsScreen() {
                     <ThemedText type="footnote" themeColor="textSecondary">
                       Gegessen
                     </ThemedText>
-                    <View style={[styles.legendLine, { backgroundColor: theme.text }]} />
-                    <ThemedText type="footnote" themeColor="textSecondary">
-                      Ziel
-                    </ThemedText>
+                    {summary.target ? (
+                      <>
+                        <View style={[styles.legendLine, { backgroundColor: theme.text }]} />
+                        <ThemedText type="footnote" themeColor="textSecondary">
+                          Ziel
+                        </ThemedText>
+                      </>
+                    ) : null}
                   </View>
                 </>
               ) : (
@@ -203,7 +212,7 @@ export default function StatsScreen() {
               )}
             </Section>
 
-            {summary.average != null ? (
+            {mealTotal > 0 ? (
               <Section title="Mahlzeiten im Vergleich" footer="Durchschnitt pro Tag; der Strich zeigt das Ziel.">
                 {meals.map((m) => (
                   <View
@@ -246,13 +255,14 @@ export default function StatsScreen() {
             {inRange.length ? (
               <Section title="Einzelne Tage" style={styles.list}>
                 {inRange.slice(0, allDays ? undefined : 7).map(([date, day], i) => {
-                  const p = scope === 'day' ? day[nutrient] : day.byMeal[scope][nutrient];
+                  const p = statValue(day, scope, nutrient)!;
                   return (
                     <View key={date}>
                       {i > 0 ? <Separator inset={16} /> : null}
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${formatDayLabel(date)}: ${fmt(p.consumed)} von ${fmt(p.target)}. Im Tagebuch öffnen`}
+                        disabled={day.imported}
+                        accessibilityLabel={`${formatDayLabel(date)}: ${fmt(p.consumed)}${day.imported ? ', importiert' : ` von ${fmt(p.target)}. Im Tagebuch öffnen`}`}
                         onPress={() => {
                           selectDate(date);
                           router.navigate('/');
@@ -261,12 +271,15 @@ export default function StatsScreen() {
                           styles.dayRow,
                           { backgroundColor: pressed ? theme.fill : 'transparent' },
                         ]}>
-                        <ThemedText style={styles.flex}>{formatDayLabel(date)}</ThemedText>
+                        <ThemedText style={styles.flex}>
+                          {formatDayLabel(date)}
+                          {date.slice(0, 4) !== today.slice(0, 4) ? ` ${date.slice(0, 4)}` : ''}
+                        </ThemedText>
                         <ThemedText type="headline" style={styles.tabular}>
                           {fmt(p.consumed)}
                         </ThemedText>
                         <ThemedText type="footnote" themeColor="textSecondary" style={[styles.tabular, styles.ratio]}>
-                          {p.target > 0 ? `${Math.round(p.ratio * 100)} %` : '–'}
+                          {p.target > 0 ? `${Math.round(p.ratio * 100)} %` : day.imported ? 'Health' : '–'}
                         </ThemedText>
                       </Pressable>
                     </View>
@@ -284,6 +297,20 @@ export default function StatsScreen() {
                 ) : null}
               </Section>
             ) : null}
+
+            <Section
+              style={styles.list}
+              footer="Kalorien und Makros früherer Tage, die eine andere App in Health geschrieben hat.">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/nutrition-import')}
+                style={styles.dayRow}>
+                <ThemedText type="headline" style={[styles.flex, { color: theme.accentText }]}>
+                  Alte Werte aus Apple Health
+                </ThemedText>
+                <ThemedText themeColor="textSecondary">›</ThemedText>
+              </Pressable>
+            </Section>
           </ScrollView>
         </SafeAreaView>
       </ScreenTransition>

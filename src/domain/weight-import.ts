@@ -41,7 +41,7 @@ function validDate(y: number, m: number, d: number): DateKey | null {
 }
 
 /** Datum + Rest der Zeile (ohne Datum), oder null. */
-function findDate(line: string): { date: DateKey; rest: string; minutes: number } | null {
+export function findDate(line: string): { date: DateKey; rest: string; minutes: number } | null {
   let m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(line);
   let date: DateKey | null = null;
   if (m) date = validDate(+m[1], +m[2], +m[3]);

@@ -63,6 +63,7 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
   - **Claude (optional, kostenpflichtig):** eigener Anthropic-Schlüssel, Modell `claude-opus-5-5`, serverseitige Fallbacks aktiv.
 - **Gewicht** (Tab): pro Tag eintragen, ändern, löschen; Verlauf über 30/90 Tage, 1 Jahr oder alles.
 - **Statistik** (Tab, `src/domain/stats.ts`): Kalorien, Protein, Fett oder Kohlenhydrate für den ganzen Tag oder eine Mahlzeit über einen wählbaren Zeitraum, mit Ziel, Vergleich zum Zeitraum davor und Mahlzeiten im Vergleich. Tage ohne Einträge zählen nicht mit; ab 32 Tagen Wochendurchschnitte.
+- **Alte Ernährungswerte** (Statistik → Alte Werte aus Apple Health): Tagessummen je Nährwert per Kurzbefehl; nur für die Statistik (Tabelle `nutrition_history`), eigene Tagebucheinträge haben Vorrang.
 - **Einstellungen** (Zahnrad auf der Startseite): Design (Auto, Hell, Schiefer, Nacht; pro Gerät), Verteilung auf die Mahlzeiten, zweiter Snack, Tagesprofile, Wochenplan, KI.
 - **Waage (Xiaomi Home):** Xiaomi Home synchronisiert nach Apple Health; ein iOS-Kurzbefehl kopiert die Werte als „Datum;kg“ – Import im Tab Gewicht.
 

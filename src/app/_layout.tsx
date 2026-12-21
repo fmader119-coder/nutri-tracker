@@ -89,6 +89,7 @@ export default function RootLayout() {
           <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
           <Stack.Screen name="log-training" options={{ presentation: 'modal', title: 'Training loggen' }} />
           <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
+          <Stack.Screen name="nutrition-import" options={{ presentation: 'modal', title: 'Alte Werte importieren' }} />
           <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
           <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
           <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
