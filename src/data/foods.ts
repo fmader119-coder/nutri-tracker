@@ -30,8 +30,8 @@ export function findFoodByBarcode(db: AppDb, raw: string): FoodRow | undefined {
     .get();
 }
 
-/** Speichert/aktualisiert ein Produkt aus Open Food Facts im lokalen Cache. */
-export function upsertOffFood(db: AppDb, food: MappedFood, now: number = Date.now()): FoodRow {
+/** Speichert/aktualisiert ein Lebensmittel aus Open Food Facts oder dem BLS im lokalen Cache. */
+export function upsertFood(db: AppDb, food: MappedFood, now: number = Date.now()): FoodRow {
   const values = {
     barcode: food.barcode,
     name: food.name,
@@ -48,13 +48,13 @@ export function upsertOffFood(db: AppDb, food: MappedFood, now: number = Date.no
     dirty: false,
   };
   db.insert(foods)
-    .values({ id: uuidv7(now), source: 'off', sourceId: food.sourceId, createdAt: now, ...values })
+    .values({ id: uuidv7(now), source: food.source, sourceId: food.sourceId, createdAt: now, ...values })
     .onConflictDoUpdate({ target: [foods.source, foods.sourceId], set: values })
     .run();
   return db
     .select()
     .from(foods)
-    .where(and(eq(foods.source, 'off'), eq(foods.sourceId, food.sourceId)))
+    .where(and(eq(foods.source, food.source), eq(foods.sourceId, food.sourceId)))
     .get()!;
 }
 

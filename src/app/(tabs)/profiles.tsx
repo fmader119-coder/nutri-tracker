@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
+import { Glow } from '@/components/ui/surface';
 import {
   Banner,
   Button,
@@ -48,6 +49,7 @@ export default function ProfilesScreen() {
 
   return (
     <ThemedView style={styles.flex}>
+      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

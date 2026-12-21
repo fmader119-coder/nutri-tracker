@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DayTrainingCard } from '@/components/day-training-card';
 import { ScreenTransition } from '@/components/ui/screen-transition';
+import { Glow } from '@/components/ui/surface';
 import { Banner, Button, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { importFitFiles } from '@/data/fit-import';
@@ -47,6 +48,7 @@ export default function TrainingScreen() {
 
   return (
     <ThemedView style={styles.flex}>
+      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content}>

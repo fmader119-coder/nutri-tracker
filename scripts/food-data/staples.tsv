@@ -1,0 +1,270 @@
+# code	Name	Portionen (Bezeichnung=Menge; …)	Suchbegriffe (auch österreichisch/schweizerisch)
+F110100	Apfel	1 Stück=150;1 kleiner=110	äpfel
+F503100	Banane	1 Stück (ohne Schale)=120	bananen
+F130100	Birne	1 Stück=160	birnen
+F603100	Orange	1 Stück (ohne Schale)=150	orangen apfelsine
+F606100	Mandarine	1 Stück (ohne Schale)=60	mandarinen clementine
+F601100	Zitrone	1 Stück=60	zitronen
+F604100	Grapefruit	1/2 Stück=130	pampelmuse
+F514100	Kiwi	1 Stück=70	kiwis
+F301100	Erdbeeren	1 Handvoll=100;1 Schale=250	erdbeere
+F302100	Himbeeren	1 Handvoll=70;1 Schale=125	himbeere
+F304100	Heidelbeeren	1 Handvoll=70;1 Schale=125	heidelbeere blaubeeren schwarzbeeren
+F303100	Brombeeren	1 Handvoll=70;1 Schale=125	brombeere
+F321100	Johannisbeeren rot	1 Handvoll=70	ribisel johannisbeere
+F211100	Kirschen	1 Handvoll=100	kirsche süßkirsche
+F310100	Weintrauben	1 Handvoll=100	trauben weintraube
+F203100	Pfirsich	1 Stück=125	pfirsiche
+F202100	Nektarine	1 Stück=125	nektarinen
+F201100	Marille / Aprikose	1 Stück=45	marillen aprikosen aprikose
+F220100	Zwetschke / Pflaume	1 Stück=35	zwetschken zwetschgen pflaumen
+F516100	Mango	1/2 Stück=150	mangos
+F501100	Ananas	1 Scheibe=80	
+F535100	Wassermelone	1 Scheibe=250	melone
+F533100	Honigmelone	1 Scheibe=150	melone
+F506100	Granatapfel	1/2 Stück=100	granatapfelkerne
+F505100	Feige	1 Stück=50	feigen
+F504400	Datteln getrocknet	1 Stück=8	dattel
+F840100	Rosinen	1 EL=15;1 Handvoll=30	sultaninen rosine
+F502100	Avocado	1/2 Stück=75;1 Stück=150	avocados
+Y864112	Apfelmus ungesüßt	1 Portion=100	apfelmark
+G561100	Tomate	1 Stück=100;1 Cherrytomate=15	tomaten paradeiser cherrytomaten cocktailtomaten
+G520100	Gurke	1/2 Stück=200;1 Portion=100	salatgurke gurken
+G543100	Paprika rot	1 Stück=150	paprikaschote peperoni
+G542100	Paprika gelb	1 Stück=150	paprikaschote
+G541100	Paprika grün	1 Stück=150	paprikaschote
+G620100	Karotte / Möhre	1 Stück=80	karotten möhren rüebli
+G480100	Zwiebel	1 Stück=80	zwiebeln
+G482100	Frühlingszwiebel	1 Stück=15	jungzwiebel lauchzwiebel
+G490100	Knoblauch	1 Zehe=4	
+G312100	Brokkoli roh	1 Portion=200	broccoli
+G312132	Brokkoli gekocht	1 Portion=200	broccoli
+G311132	Blumenkohl / Karfiol gekocht	1 Portion=200	karfiol blumenkohl
+G211100	Spinat roh	1 Handvoll=30	blattspinat babyspinat
+G210132	Spinat gekocht	1 Portion=150	blattspinat
+G582100	Zucchini	1 Stück=200	zucchetti
+G510100	Aubergine / Melanzani	1 Stück=250	melanzani aubergine
+K701100	Champignons	1 Portion=100;1 Stück=15	champignon pilze schwammerl
+G105100	Kopfsalat	1 Portion=50	häuptelsalat blattsalat grüner salat
+G103100	Eisbergsalat	1 Portion=50	blattsalat
+G130100	Rucola	1 Handvoll=20	rauke
+G104100	Vogerlsalat / Feldsalat	1 Portion=50	vogerlsalat feldsalat nüsslisalat
+G342100	Weißkraut / Weißkohl	1 Portion=150	weißkraut kraut kohl
+G341100	Rotkraut / Rotkohl roh	1 Portion=150	blaukraut rotkraut
+G345100	Sauerkraut	1 Portion=150	
+G331100	Kohlrabi	1 Stück=150	
+G332132	Kohlsprossen / Rosenkohl gekocht	1 Portion=150	kohlsprossen rosenkohl
+G710132	Grüne Bohnen / Fisolen gekocht	1 Portion=150	fisolen bohnen
+G760132	Erbsen gekocht	1 Portion=100;1 EL=15	erbse
+G570902	Mais (Dose, abgetropft)	1 EL=15;1 Portion=100	kukuruz zuckermais dosenmais
+G581000	Hokkaido-Kürbis roh	1 Portion=200	kürbis
+G450132	Spargel gekocht	1 Portion=200	
+G470100	Lauch / Porree	1 Stange=150	porree
+G220100	Stangensellerie	1 Stange=40	staudensellerie
+G660100	Knollensellerie	1 Portion=100	sellerie
+G691100	Radieschen	1 Stück=10;1 Bund=150	
+G613132	Rote Rüben / Rote Bete gekocht	1 Stück=100	rote rüben rohnen randen
+R211200	Ingwer	1 Stück (2 cm)=10	
+G520802	Essiggurkerl / Gewürzgurke	1 Stück=20	essiggurkerl gurkerl cornichons
+G250100	Petersilie	1 EL=4	petersil
+K110132	Kartoffeln / Erdäpfel gekocht	1 Stück=80;1 Portion=200	erdäpfel salzkartoffeln pellkartoffeln
+K110100	Kartoffeln / Erdäpfel roh	1 Stück=90;1 Portion=220	erdäpfel
+K420132	Süßkartoffel gekocht	1 Portion=200	batate
+X654042	Pommes frites	1 Portion=150	fritten
+X634012	Kartoffelpüree / Erdäpfelpüree	1 Portion=200	erdäpfelpüree kartoffelbrei stampf
+X651043	Bratkartoffeln	1 Portion=200	röstkartoffeln
+K270032	Gnocchi gekocht	1 Portion=250	
+C352032	Reis gekocht	1 Portion=180	basmati jasmin weißer reis
+C352000	Reis roh	1 Portion=60	basmati jasmin weißer reis trocken
+C351032	Naturreis gekocht	1 Portion=180	vollkornreis brauner reis
+C351000	Naturreis roh	1 Portion=60	vollkornreis brauner reis trocken
+E401032	Nudeln gekocht (ohne Ei)	1 Portion=250	pasta spaghetti penne teigwaren
+E401000	Nudeln roh (ohne Ei)	1 Portion=100	pasta spaghetti penne teigwaren trocken
+E432032	Eiernudeln gekocht	1 Portion=250	pasta teigwaren
+E432000	Eiernudeln roh	1 Portion=100	pasta teigwaren trocken
+E500032	Vollkornnudeln gekocht	1 Portion=250	vollkornpasta vollkornspaghetti
+E510000	Vollkornnudeln roh	1 Portion=100	vollkornpasta vollkornspaghetti trocken
+C119232	Couscous gekocht	1 Portion=180	
+C119200	Couscous roh	1 Portion=60	trocken
+C119132	Bulgur gekocht	1 Portion=180	
+C118032	Quinoa gekocht	1 Portion=180	
+C118000	Quinoa roh	1 Portion=60	trocken
+C334032	Hirse gekocht	1 Portion=180	
+C526000	Polenta gekocht	1 Portion=200	maisgrieß
+C133000	Haferflocken	1 Portion=50;1 EL=10	hafer porridge oats
+C512300	Müsli ungesüßt	1 Portion=60	müesli früchtemüsli
+C515000	Cornflakes	1 Portion=30	frühstücksflocken
+C214100	Weizenmehl glatt (Type 405)	1 EL=10	mehl w480
+C214200	Weizenmehl (Type 550)	1 EL=10	mehl w700
+C211000	Weizenvollkornmehl	1 EL=10	mehl
+C234000	Dinkelmehl (Type 630)	1 EL=10	mehl
+C223200	Roggenmehl (Type 997)	1 EL=10	mehl r960
+C446000	Maisstärke	1 EL=10	speisestärke maizena stärke
+B271000	Roggenmischbrot	1 Scheibe=50	brot bauernbrot hausbrot schwarzbrot
+B251000	Weizenmischbrot	1 Scheibe=50	brot
+B101000	Vollkornbrot	1 Scheibe=50	brot
+B221000	Roggenbrot	1 Scheibe=50	brot schwarzbrot
+B311000	Weißbrot	1 Scheibe=35	brot weizenbrot
+B314000	Toastbrot	1 Scheibe=25	toast buttertoast
+B111200	Vollkorntoast	1 Scheibe=25	toast toastbrot
+B881100	Eiweißbrot	1 Scheibe=50	brot proteinbrot
+B511000	Semmel / Brötchen	1 Stück=50	semmel kaisersemmel weckerl weizenbrötchen brötli
+B401000	Vollkornweckerl / Vollkornbrötchen	1 Stück=60	weckerl vollkornsemmel
+B723000	Laugengebäck / Laugenbrezel	1 Stück=80	brezel laugenstangerl breze laugenweckerl
+D771600	Croissant	1 Stück=60	kipferl butterkipferl gipfeli
+B6A2000	Knäckebrot	1 Scheibe=10	
+C532700	Reiswaffeln	1 Stück=8	reiswaffel
+M111300	Vollmilch 3,5 %	1 Glas=200;1 Schuss=30	milch
+M111200	Milch fettarm 1,5 %	1 Glas=200;1 Schuss=30	halbfettmilch leichtmilch
+M111100	Magermilch	1 Glas=200;1 Schuss=30	milch
+M114300	Laktosefreie Milch 3,5 %	1 Glas=200;1 Schuss=30	milch
+M150000	Buttermilch	1 Glas=200	
+M141300	Naturjoghurt 3,5 %	1 Portion=150;1 EL=20	joghurt jogurt
+M141200	Joghurt fettarm 1,5 %	1 Portion=150;1 EL=20	jogurt naturjoghurt
+M141500	Sahnejoghurt 10 % (griechische Art)	1 Portion=150;1 EL=20	griechischer joghurt jogurt
+M710100	Skyr	1 Portion=150;1 EL=20	
+M713100	Magertopfen / Magerquark	1 Portion=125;1 Packung=250;1 EL=25	topfen quark magerquark
+M713300	Topfen / Quark 20 %	1 Portion=125;1 Packung=250;1 EL=25	topfen quark
+M713500	Topfen / Quark 40 %	1 Portion=125;1 Packung=250;1 EL=25	topfen quark
+M711100	Hüttenkäse mager	1 Portion=100;1 Becher=200	körniger frischkäse cottage cheese
+M711300	Hüttenkäse 20 %	1 Portion=100;1 Becher=200	körniger frischkäse cottage cheese
+M710800	Frischkäse (Doppelrahm)	1 Portion=30	philadelphia
+M032100	Mozzarella	1/2 Kugel=62;1 Kugel=125	
+M402600	Gouda	1 Scheibe=25	käse
+M304600	Emmentaler	1 Scheibe=25	käse
+M302600	Bergkäse	1 Scheibe=25	käse
+M401600	Edamer	1 Scheibe=25	käse
+M306400	Parmesan	1 EL gerieben=8;1 Portion=20	käse grana padano
+M012200	Feta	1 Portion=50	schafskäse käse
+M602600	Camembert	1 Stück=30	käse weichkäse
+M501600	Butterkäse	1 Scheibe=25	käse
+M403600	Tilsiter	1 Scheibe=25	käse
+M173800	Schlagobers / Sahne 30 %	1 EL=15;1 Becher=200	schlagobers schlagsahne obers rahm
+M172500	Sauerrahm 10 %	1 EL=20;1 Becher=200	saure sahne
+M176800	Crème fraîche 30 %	1 EL=20	creme fraiche
+M171500	Kaffeeobers / Kaffeesahne 10 %	1 Portion=10	kaffeeobers kaffeerahm
+Q630000	Butter	1 TL=5;1 Portion=10	
+Q400000	Margarine	1 TL=5;1 Portion=10	
+E111100	Ei (Huhn) roh	1 Ei (M)=55;1 Ei (L)=62	eier hühnerei
+E111132	Ei gekocht	1 Ei (M)=55;1 Ei (L)=62	eier hühnerei frühstücksei
+E113100	Eiklar / Eiweiß	1 Stück=33	eiweiss eiklar
+E112100	Eidotter / Eigelb	1 Stück=19	dotter
+Y720143	Rührei / Eierspeis	1 Portion=150	eierspeise
+Y710142	Spiegelei	1 Stück=50	
+Q120000	Olivenöl	1 EL=10;1 TL=4	öl
+Q180000	Rapsöl	1 EL=10;1 TL=4	öl
+Q320000	Sonnenblumenöl	1 EL=10;1 TL=4	öl
+Q550000	Kokosöl	1 EL=10;1 TL=4	öl kokosfett
+Q683000	Butterschmalz	1 EL=10;1 TL=4	ghee
+V416100	Hühnerbrust / Hähnchenbrust roh	1 Filet=150	huhn hähnchenbrustfilet hühnerfilet hendl poulet
+V416182	Hühnerbrust / Hähnchenbrust gebraten	1 Filet=120	huhn hähnchenbrustfilet hühnerfilet hendl poulet
+V486100	Putenbrust roh	1 Schnitzel=130	pute truthahn trute
+Y569122	Hühnerkeule / Hähnchenschenkel gebraten	1 Stück=130	hendl haxe hühnerkeule
+U010100	Rinderfaschiertes / Rinderhackfleisch roh	1 Portion=125	faschiertes hackfleisch rinderhack
+U050100	Faschiertes / Hackfleisch gemischt roh	1 Portion=125	faschiertes hackfleisch
+U020100	Schweinefaschiertes / Schweinehack roh	1 Portion=125	faschiertes hackfleisch
+U211100	Rinderfilet roh	1 Portion=180	rind lungenbraten steak
+U131100	Rindersteak (Rücken) roh	1 Portion=200	beiried rumpsteak
+U541100	Schweineschnitzel roh	1 Stück=130	schwein
+U611100	Schweinefilet roh	1 Portion=150	schweinslungenbraten
+Y231322	Wiener Schnitzel (Kalb)	1 Stück=180	
+Y332132	Schweineschnitzel paniert	1 Stück=180	schnitzel wiener art
+Y036122	Faschierte Laibchen / Frikadellen	1 Stück=100	fleischlaberl buletten frikadelle
+W424000	Kochschinken	1 Scheibe=20	schinken pressschinken toastschinken
+U681700	Rohschinken mager	1 Scheibe=10	schinken prosciutto parmaschinken
+W411300	Bauchspeck geräuchert	1 Scheibe=10	speck tiroler speck
+W415000	Frühstücksspeck	1 Scheibe=10	bacon speck
+W140000	Salami	1 Scheibe=7	wurst
+W231100	Lyoner / Extrawurst	1 Scheibe=15	extrawurst fleischwurst wurst aufschnitt
+W211200	Frankfurter / Wiener Würstchen	1 Stück=50	frankfurter wiener würstel
+W256100	Leberkäse	1 Scheibe=100	leberkas fleischkäse
+W327000	Leberwurst	1 Portion=25	leberstreichwurst
+Y021312	Bratwurst gebraten	1 Stück=120	grillwurst
+W191000	Landjäger	1 Stück=50	kaminwurze wurst
+T410100	Lachs roh	1 Filet=125	lachsfilet
+T410072	Lachs gegrillt	1 Filet=110	lachsfilet
+T410600	Räucherlachs	1 Scheibe=25	graved lachs
+T121902	Thunfisch im eigenen Saft (Dose)	1 Dose=130	dosenthunfisch
+T121702	Thunfisch in Öl (Dose, abgetropft)	1 Dose=130	dosenthunfisch
+T422100	Forelle roh	1 Filet=125	
+T204100	Kabeljau / Dorsch roh	1 Filet=150	dorsch
+T207100	Seelachs roh	1 Filet=150	köhler
+T753100	Garnelen roh	1 Portion=100	shrimps krabben
+H861000	Tofu	1 Portion=100	
+H_000001	Tempeh	1 Portion=100	
+C558000	Seitan	1 Portion=100	
+H730132	Linsen gekocht	1 Portion=150	linse
+H725100	Linsen getrocknet	1 Portion=60	linse roh
+G770432	Kichererbsen gekocht	1 Portion=120	kichererbse
+H742902	Kidneybohnen (Dose, abgetropft)	1 Portion=120	kidneybohne bohnen
+H960000	Hummus	1 EL=25	
+H210100	Mandeln	1 Handvoll=25	mandel nüsse
+H120100	Walnüsse	1 Handvoll=25	walnuss nüsse
+H130100	Haselnüsse	1 Handvoll=25	haselnuss nüsse
+H170100	Cashewkerne	1 Handvoll=25	cashews nüsse
+H110600	Erdnüsse geröstet	1 Handvoll=25	erdnuss nüsse
+H250100	Pistazien	1 Handvoll=25	pistazie nüsse
+H110800	Erdnussmus	1 EL=15	erdnussbutter peanut
+H880200	Erdnussbutter	1 EL=15	erdnussmus peanut butter
+H212800	Mandelmus	1 EL=15	
+H410400	Leinsamen geschrotet	1 EL=10	
+H480100	Chiasamen	1 EL=10	chia
+H420100	Sesam	1 EL=10	
+S111000	Zucker	1 TL=5;1 EL=13	kristallzucker
+S120000	Honig	1 TL=8;1 EL=20	
+S132000	Marmelade / Konfitüre	1 TL=8;1 EL=20	marmelade marillenmarmelade
+S145000	Nuss-Nougat-Creme	1 TL=8;1 EL=20	nutella schokocreme
+S151100	Ahornsirup	1 EL=20	
+S539900	Milchschokolade	1 Riegel=20;1 Tafel=100	schokolade vollmilch
+S560000	Zartbitterschokolade	1 Riegel=20;1 Tafel=100	schokolade dunkle bitterschokolade
+S361000	Fruchtgummi	1 Handvoll=25	gummibärchen
+K280100	Kartoffelchips	1 Handvoll=25	chips
+S241000	Vanilleeis	1 Kugel=50	eis
+S713000	Kakaopulver (stark entölt)	1 EL=8	backkakao
+R141100	Ketchup	1 EL=20	tomatenketchup
+Q991000	Mayonnaise	1 EL=15	mayo
+R132000	Senf mittelscharf	1 TL=8	estragonsenf
+R143000	Sojasauce	1 EL=15	
+R160000	Tomatenmark	1 EL=15	paradeismark
+R161200	Passierte Tomaten	1 Portion=125	paradeiser tomatensauce passata
+X372012	Pesto verde	1 EL=20	basilikumpesto
+N120000	Mineralwasser	1 Glas=250	wasser
+N110000	Leitungswasser	1 Glas=250	trinkwasser wasser
+N410100	Kaffee schwarz	1 Tasse=150	espresso verlängerter
+N414000	Cappuccino	1 Tasse=180	melange milchkaffee
+N630000	Schwarztee	1 Tasse=200	tee
+N610100	Grüntee	1 Tasse=200	tee grüner tee
+F110600	Apfelsaft	1 Glas=200	saft
+F603600	Orangensaft	1 Glas=200	saft o-saft
+N330000	Cola	1 Glas=250;1 Dose=330	coca cola
+N331000	Cola light / zero	1 Glas=250;1 Dose=330	coca cola zero
+N310400	Zitronenlimonade	1 Glas=250;1 Dose=330	limo sprite kracherl
+C660000	Haferdrink ungesüßt	1 Glas=200;1 Schuss=30	hafermilch
+H841100	Sojadrink ungesüßt	1 Glas=200;1 Schuss=30	sojamilch
+H800000	Mandeldrink ungesüßt	1 Glas=200;1 Schuss=30	mandelmilch
+H154000	Kokosmilch	1 Portion=100	
+P161000	Bier (Lager hell)	1 Seidel=330;1 Krügerl=500	märzen helles
+P163000	Bier (Pils)	1 Glas=330;1 Flasche=500	pilsner
+P151100	Weizenbier / Weißbier	1 Glas=500	hefeweizen
+P163100	Bier alkoholfrei	1 Glas=330;1 Flasche=500	
+P2A3000	Rotwein trocken	1 Achterl=125	wein
+P210000	Weißwein trocken	1 Achterl=125	wein
+P2A6000	Sekt trocken	1 Glas=100	prosecco
+X912033	Pizza Margherita	1 Pizza=350;1 Stück=100	
+X730033	Lasagne	1 Portion=350	lasagna
+X740433	Nudeln mit Bolognese	1 Portion=400	spaghetti bolognese
+Y1A1000	Gulasch (Rind)	1 Portion=300	rindsgulasch
+X980112	Semmelknödel	1 Stück=100	knödel
+X985162	Germknödel	1 Stück=200	
+X711412	Käsespätzle	1 Portion=300	kasnocken kässpätzle
+Y890342	Kaiserschmarren	1 Portion=300	kaiserschmarrn
+Y921162	Döner Kebab (Geflügel)	1 Stück=350	kebap hühner
+Y921062	Döner Kebab (Rind/Kalb)	1 Stück=350	kebap
+Y911060	Hamburger	1 Stück=120	burger
+D540200	Apfelstrudel	1 Stück=150	
+D7A6200	Krapfen mit Marmelade	1 Stück=70	faschingskrapfen berliner
+X929212	Palatschinke / Pfannkuchen	1 Stück=80	palatschinken eierkuchen
+X810033	Milchreis	1 Portion=250	reisbrei
+X1A2010	Kartoffelsalat (mit Marinade)	1 Portion=200	erdäpfelsalat
+X416243	Gemüsebrühe	1 Teller=250	gemüsesuppe suppe
+Y9A1050	Falafel	1 Stück=20	

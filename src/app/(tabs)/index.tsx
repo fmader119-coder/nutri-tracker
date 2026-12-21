@@ -3,16 +3,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EnergyHero, MealSummary } from '@/components/meal-overview';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { EnergyRing } from '@/components/ui/energy-ring';
-import { Banner, Card, formatNumber, ProgressBar, Separator } from '@/components/ui/primitives';
-import { MaxContentWidth, Spacing, TabBarClearance, type ThemeColor } from '@/constants/theme';
-import { deleteEntry } from '@/data/diary';
-import { db } from '@/db/client';
+import { Glow } from '@/components/ui/surface';
+import { Banner, Card, formatNumber } from '@/components/ui/primitives';
+import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { addDays, formatDayLabel, todayKey } from '@/domain/dates';
-import { MEAL_LABEL_DE, MEALS, type Meal, type Progress } from '@/domain/diary';
+import { MEAL_LABEL_DE, MEALS } from '@/domain/diary';
 import { describeWarning } from '@/domain/goals';
 import { useDay } from '@/hooks/use-day';
 import { useDayTraining } from '@/hooks/use-training';
@@ -41,6 +40,7 @@ export default function DiaryScreen() {
 
   return (
     <ThemedView style={styles.flex}>
+      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content}>
@@ -100,31 +100,24 @@ export default function DiaryScreen() {
               <Banner key={i}>{describeWarning(w)}</Banner>
             ))}
 
-            {/* Kalorien & Makros */}
-            <Card style={styles.energyCard}>
-              <View style={styles.ringRow}>
-                <Stat label="Gegessen" value={summary.energy.consumed} />
-                <EnergyRing consumed={summary.energy.consumed} target={summary.energy.target} />
-                <Stat label="Ziel" value={summary.energy.target} />
-              </View>
-              <Separator />
-              <View style={styles.macroRow}>
-                <Macro label="Protein" p={summary.protein} color="protein" />
-                <Macro label="Kohlenhydrate" p={summary.carbs} color="carbs" />
-                <Macro label="Fett" p={summary.fat} color="fat" />
-              </View>
-            </Card>
+            <EnergyHero progress={summary} />
 
-            {/* Mahlzeiten */}
-            {MEALS.map((meal) => (
-              <MealCard
-                key={meal}
-                meal={meal}
-                kcal={summary.byMeal[meal].energyKcal ?? 0}
-                entries={entries.filter((e) => e.meal === meal)}
-                onAdd={() => router.push({ pathname: '/add-entry', params: { date, meal } })}
-              />
-            ))}
+            {/* Mahlzeiten: nur Grundwerte; Produkte und Hinzufügen gibt es in der Mahlzeit selbst */}
+            {MEALS.map((meal) => {
+              const count = entries.filter((e) => e.meal === meal).length;
+              return (
+                <Pressable
+                  key={meal}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${MEAL_LABEL_DE[meal]} öffnen`}
+                  onPress={() => router.push({ pathname: '/meal/[meal]', params: { meal, date } })}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Card style={styles.mealCard}>
+                    <MealSummary meal={meal} progress={summary.byMeal[meal]} count={count} />
+                  </Card>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </SafeAreaView>
       </ScreenTransition>
@@ -142,113 +135,6 @@ function NavButton({ label, onPress, a11y }: { label: string; onPress: () => voi
       style={({ pressed }) => [styles.navButton, { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 }]}>
       <ThemedText style={[styles.navLabel, { color: theme.accentText }]}>{label}</ThemedText>
     </Pressable>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.stat}>
-      <ThemedText type="headline" style={styles.tabular}>
-        {formatNumber(Math.round(value))}
-      </ThemedText>
-      <ThemedText type="footnote" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-    </View>
-  );
-}
-
-function Macro({ label, p, color }: { label: string; p: Progress; color: ThemeColor }) {
-  return (
-    <View style={styles.macro}>
-      <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
-        {label}
-      </ThemedText>
-      <ProgressBar ratio={p.ratio} color={color} height={6} />
-      <ThemedText type="small" style={styles.tabular}>
-        <ThemedText type="smallBold">{formatNumber(Math.round(p.consumed))}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {' '}
-          / {formatNumber(p.target)} g
-        </ThemedText>
-      </ThemedText>
-    </View>
-  );
-}
-
-function MealCard({
-  meal,
-  kcal,
-  entries,
-  onAdd,
-}: {
-  meal: Meal;
-  kcal: number;
-  entries: ReturnType<typeof useDay>['entries'];
-  onAdd: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Card style={styles.mealCard}>
-      <View style={styles.mealHeader}>
-        <View style={styles.flex}>
-          <ThemedText type="headline">{MEAL_LABEL_DE[meal]}</ThemedText>
-          <ThemedText type="footnote" themeColor="textSecondary">
-            {entries.length ? `${formatNumber(Math.round(kcal))} kcal` : 'Noch nichts eingetragen'}
-          </ThemedText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${MEAL_LABEL_DE[meal]}: Eintrag hinzufügen`}
-          onPress={onAdd}
-          hitSlop={4}
-          style={({ pressed }) => [
-            styles.addButton,
-            { backgroundColor: theme.accentSoft, opacity: pressed ? 0.6 : 1 },
-          ]}>
-          <ThemedText style={[styles.addLabel, { color: theme.accentText }]}>+</ThemedText>
-        </Pressable>
-      </View>
-      {entries.map((e) => (
-        <View key={e.id}>
-          <Separator />
-          <View style={styles.entry}>
-            <View style={styles.flex}>
-              <ThemedText type="small" numberOfLines={1}>
-                {e.name}
-              </ThemedText>
-              <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
-                {[
-                  e.brand,
-                  e.servingCount && e.servingLabel
-                    ? `${formatNumber(e.servingCount, 1)} × ${e.servingLabel}`
-                    : e.amount
-                      ? `${formatNumber(e.amount)} ${e.baseUnit ?? 'g'}`
-                      : null,
-                  `P ${formatNumber(e.nutrients.protein ?? 0)} · K ${formatNumber(e.nutrients.carbs ?? 0)} · F ${formatNumber(e.nutrients.fat ?? 0)}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </ThemedText>
-            </View>
-            <ThemedText type="smallBold" style={styles.tabular}>
-              {formatNumber(Math.round(e.nutrients.energyKcal ?? 0))}
-            </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${e.name} löschen`}
-              hitSlop={8}
-              onPress={() => deleteEntry(db, e.id)}
-              style={({ pressed }) => [
-                styles.deleteButton,
-                { backgroundColor: theme.fill, opacity: pressed ? 0.6 : 1 },
-              ]}>
-              <ThemedText style={[styles.deleteLabel, { color: theme.textSecondary }]}>✕</ThemedText>
-            </Pressable>
-          </View>
-        </View>
-      ))}
-    </Card>
   );
 }
 
@@ -272,17 +158,5 @@ const styles = StyleSheet.create({
   emojiBadge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 24, lineHeight: 30 },
   chevron: { fontSize: 24, lineHeight: 28, fontWeight: 500 },
-  energyCard: { gap: Spacing.three, paddingVertical: Spacing.four },
-  ringRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stat: { alignItems: 'center', minWidth: 64, gap: 2 },
-  tabular: { fontVariant: ['tabular-nums'] },
-  macroRow: { flexDirection: 'row', gap: Spacing.three },
-  macro: { flex: 1, gap: 6 },
-  mealCard: { gap: 4, paddingVertical: 12 },
-  mealHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: Spacing.two, paddingBottom: 4 },
-  addButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  addLabel: { fontSize: 24, lineHeight: 26, fontWeight: 500 },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
-  deleteButton: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  deleteLabel: { fontSize: 12, lineHeight: 14, fontWeight: 600 },
+  mealCard: { padding: 14 },
 });

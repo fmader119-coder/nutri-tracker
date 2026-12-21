@@ -10,7 +10,9 @@ import { useTheme } from '@/hooks/use-theme';
 
 export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const theme = useTheme();
-  return <View style={[styles.card, { backgroundColor: theme.backgroundElement }, style]}>{children}</View>;
+  return <View
+      style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.cardBorder }, style]}>
+      {children}</View>;
 }
 
 /** Gruppierter Abschnitt wie in iOS-Listen: kleine Überschrift, Karte, optionaler Hinweistext darunter. */
@@ -273,7 +275,14 @@ export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, padding: Spacing.three, gap: Spacing.two, borderCurve: 'continuous' },
+  card: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: Spacing.three,
+    gap: Spacing.two,
+    borderCurve: 'continuous',
+    boxShadow: '0 6px 20px rgba(10,16,32,0.10)',
+  },
   section: { gap: 6 },
   sectionTitle: { paddingHorizontal: Spacing.three, letterSpacing: 0.3 },
   sectionFooter: { paddingHorizontal: Spacing.three },

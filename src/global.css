@@ -4,13 +4,13 @@
     Segoe UI Symbol, Noto Color Emoji;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', system-ui, sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
 
 /* ---- NutriTrack (Web): Hintergrund, Tab-Leiste aus „Glas“, Statusleiste ---- */
 :root {
-  --nt-bg: #f2f2f7;
+  --nt-bg: #eff2f7;
   --nt-glass: rgba(255, 255, 255, 0.7);
   --nt-glass-border: rgba(255, 255, 255, 0.75);
   --nt-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -20,11 +20,11 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --nt-bg: #000000;
-    --nt-glass: rgba(44, 44, 46, 0.68);
+    --nt-bg: #28334a;
+    --nt-glass: rgba(70, 86, 119, 0.66);
     --nt-glass-border: rgba(255, 255, 255, 0.12);
-    --nt-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    --nt-solid: #1c1c1e;
+    --nt-glass-shadow: 0 12px 32px rgba(8, 13, 26, 0.42);
+    --nt-solid: #35425d;
     --nt-solid-border: rgba(255, 255, 255, 0.36);
   }
 }
@@ -85,4 +85,9 @@ body {
     pointer-events: none;
     background: linear-gradient(to bottom, var(--nt-statusbar) calc(100% - 10px), transparent);
   }
+}
+
+/* Suchfeld: Den Fokus zeigt der Rahmen der ganzen Zeile in Akzentfarbe */
+#nt-search:focus-visible {
+  outline: none;
 }

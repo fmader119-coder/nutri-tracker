@@ -22,15 +22,22 @@ Cloud-Sync optional.
 ## Design
 
 Die Oberfläche folgt Apples Human Interface Guidelines (Skill `apple-design` unter `.claude/skills/`):
-gruppierter grauer Hintergrund mit weißen Karten, großer Titel, Kalorien-Ring wie im App-Icon und eine
-schwebende Tab-Leiste mit Glas-Effekt. Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
+dunkel in Schieferblau (im Hellmodus hellgrau), Karten mit feiner Kante, ein offener Bogen für die Kalorien und eine
+schwebende Tab-Leiste mit Glas-Effekt. Die Startseite zeigt je Mahlzeit nur kcal und Makros gegen das Mahlzeiten-Ziel
+(25 / 35 / 30 / 10 % des Tagesziels, `MEAL_SHARE` in `src/domain/diary.ts`); Produkte und Hinzufügen stehen in der
+Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
 `git checkout design-v1 -- src scripts app.json`.
 
 ## Essen hinzufügen
 
-- **Barcode zuerst:** „+“ öffnet direkt den Scanner (EAN-13/-8, UPC). Gefundene Produkte kommen aus [Open Food Facts](https://world.openfoodfacts.org) und werden lokal gespeichert – beim nächsten Mal auch offline.
-- Im Web (iPhone/Safari) erkennt ZXing als WebAssembly die Codes; die Datei wird mit der App ausgeliefert (kein CDN).
-- Darunter: Suche (lokal + Open Food Facts), zuletzt verwendet, Barcode eintippen.
+- **Mitgelieferte Datenbank** (`public/fooddb`, funktioniert offline): 7.149 Grundnahrungsmittel und Gerichte aus dem
+  Bundeslebensmittelschlüssel, davon 269 kuratiert mit Portionsgrößen und österreichischen Namen, dazu 472.542
+  Markenprodukte aus AT/DE/CH aus Open Food Facts.
+- **Suche:** eigene Lebensmittel → Grundnahrungsmittel → 50.000 beliebte Produkte → online bei Open Food Facts; dazu
+  Stöbern nach Kategorien.
+- **Barcode:** lokal → passendes Teilstück der Datenbank (512 Dateien nach Barcode) → live bei Open Food Facts.
+- **Scanner im Web** (`src/components/barcode-scanner.web.tsx`): Full-HD-Bild, 2-fach-Zoom, Licht (sofern vom Gerät
+  erlaubt) und Foto als Ausweg. ZXing läuft als WebAssembly und wird mit der App ausgeliefert (kein CDN).
 - **Unbekannter Barcode:** Produkt einmal anlegen – optional per Foto der Nährwerttabelle (die KI liest die Werte). Danach wird der Barcode sofort erkannt.
 - **Selbst eintragen** (nur kcal/Makros) bleibt als Ausnahme.
 
@@ -78,7 +85,14 @@ GitHub Pages ist für private Repositories nur mit einem kostenpflichtigen GitHu
 - Auf dem iPhone die App über *Teilen → Zum Home-Bildschirm* installieren: Safari kann Daten von Websites,
   die länger nicht besucht wurden, sonst automatisch löschen.
 
-## Datenquellen & Lizenzen (ab Schritt 2)
+## Datenquellen & Lizenzen
 
-- [Open Food Facts](https://world.openfoodfacts.org) – ODbL / Bilder CC BY-SA; Namensnennung in der App nötig
-- BLS 4.0 (Max Rubner-Institut) – seit 12/2025 kostenfrei; Nutzungsbedingungen vor Einbindung prüfen
+- **Bundeslebensmittelschlüssel (BLS) 4.0**, Max Rubner-Institut, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0), Auszug über das npm-Paket
+  `@thereforejs/foods`. Geändert: Brennwert nach EU-Verordnung 1169/2011 berechnet, einige Namen vereinfacht. Der Auszug
+  enthält keine Vitamine und Mineralstoffe.
+- **[Open Food Facts](https://world.openfoodfacts.org)**, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  `public/fooddb/popular.json` und `public/fooddb/b/` sind daraus abgeleitet und stehen ebenfalls unter der ODbL.
+
+Datenbank neu bauen: siehe Kopf von `scripts/food-data/build.py`. Jeder Neubau vergrößert die Git-Historie um rund
+20 MB, also nur gelegentlich.

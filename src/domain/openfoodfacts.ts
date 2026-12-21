@@ -49,9 +49,10 @@ export interface OffProduct {
 }
 
 export interface MappedFood {
-  source: 'off';
+  source: 'off' | 'bls';
   sourceId: string;
-  barcode: string;
+  /** null bei Grundnahrungsmitteln */
+  barcode: string | null;
   name: string;
   brand: string | null;
   baseUnit: BaseUnit;

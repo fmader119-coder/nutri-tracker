@@ -3,7 +3,7 @@ import { migrate } from 'drizzle-orm/sql-js/migrator';
 import initSqlJs from 'sql.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createUserFood, findFoodByBarcode, recentFoodsQuery, searchLocalFoods, upsertOffFood } from '@/data/foods';
+import { createUserFood, findFoodByBarcode, recentFoodsQuery, searchLocalFoods, upsertFood } from '@/data/foods';
 import { addFoodEntry } from '@/data/diary';
 import { fetchProductByBarcode, searchOff } from '@/data/off-api';
 import type { AppDb } from '@/db/types';
@@ -39,7 +39,7 @@ describe('Eigene Produkte', () => {
       product_name: 'Käse',
       nutriments: { 'energy-kcal_100g': 300 },
     })!;
-    upsertOffFood(db, off, 1);
+    upsertFood(db, off, 1);
     const mine = createUserFood(
       db,
       { name: 'Mein Käse', barcode: '4012345678901', baseUnit: 'g', per100: { energyKcal: 360 } },

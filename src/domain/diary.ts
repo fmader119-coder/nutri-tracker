@@ -13,6 +13,9 @@ export const MEAL_LABEL_DE: Record<Meal, string> = {
   snack: 'Snacks',
 };
 
+/** Anteil des Tagesziels je Mahlzeit – übliche Aufteilung, zusammen 100 %. */
+export const MEAL_SHARE: Record<Meal, number> = { breakfast: 0.25, lunch: 0.35, dinner: 0.3, snack: 0.1 };
+
 export type BaseUnit = 'g' | 'ml';
 
 export interface Serving {
@@ -78,13 +81,15 @@ export interface DaySummary {
   total: NutrientMap;
   coverage: ReturnType<typeof sumNutrients>['coverage'];
   entryCount: number;
-  byMeal: Record<Meal, NutrientMap>;
+  byMeal: Record<Meal, MealProgress>;
   energy: Progress;
   protein: Progress;
   carbs: Progress;
   fat: Progress;
   fiber?: Progress;
 }
+
+export type MealProgress = Pick<DaySummary, 'energy' | 'protein' | 'carbs' | 'fat'>;
 
 const progress = (consumed: number, target: number): Progress => ({
   consumed,
@@ -96,8 +101,20 @@ const progress = (consumed: number, target: number): Progress => ({
 export function summarizeDay(entries: readonly DiaryEntryLike[], targets: ResolvedTargets): DaySummary {
   const { total, coverage } = sumNutrients(entries.map((e) => e.nutrients));
   const byMeal = Object.fromEntries(
-    MEALS.map((meal) => [meal, sumNutrients(entries.filter((e) => e.meal === meal).map((e) => e.nutrients)).total]),
-  ) as Record<Meal, NutrientMap>;
+    MEALS.map((meal) => {
+      const sum = sumNutrients(entries.filter((e) => e.meal === meal).map((e) => e.nutrients)).total;
+      const share = MEAL_SHARE[meal];
+      return [
+        meal,
+        {
+          energy: progress(sum.energyKcal ?? 0, targets.energyKcal * share),
+          protein: progress(sum.protein ?? 0, targets.protein * share),
+          carbs: progress(sum.carbs ?? 0, targets.carbs * share),
+          fat: progress(sum.fat ?? 0, targets.fat * share),
+        },
+      ];
+    }),
+  ) as Record<Meal, MealProgress>;
 
   return {
     total,

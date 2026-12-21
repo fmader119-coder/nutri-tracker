@@ -63,7 +63,7 @@ const def = (
 
 export const NUTRIENTS: Record<NutrientKey, NutrientDef> = {
   energyKcal: def('energyKcal', 'Energie', 'kcal', 'energy'),
-  protein: def('protein', 'Protein', 'g', 'macro'),
+  protein: def('protein', 'Eiweiß', 'g', 'macro'),
   carbs: def('carbs', 'Kohlenhydrate', 'g', 'macro'),
   fat: def('fat', 'Fett', 'g', 'macro'),
   sugar: def('sugar', 'davon Zucker', 'g', 'detail'),

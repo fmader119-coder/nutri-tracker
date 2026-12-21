@@ -135,7 +135,7 @@ export function resolveGoalSpec(spec: GoalSpec, ctx: ResolveContext = {}): Resol
 }
 
 export function describeWarning(w: GoalWarning): string {
-  const label: Record<MacroKey, string> = { protein: 'Protein', carbs: 'Kohlenhydrate', fat: 'Fett' };
+  const label: Record<MacroKey, string> = { protein: 'Eiweiß', carbs: 'Kohlenhydrate', fat: 'Fett' };
   switch (w.code) {
     case 'MULTIPLE_REMAINDER':
       return 'Mehrere Makros sind auf „Rest“ gesetzt – die Restenergie wird aufgeteilt.';

@@ -109,7 +109,8 @@ describe('Portionen & Tagessumme', () => {
       targets,
     );
     expect(s.energy).toMatchObject({ consumed: 570, target: 2000, remaining: 1430 });
-    expect(s.byMeal.snack.energyKcal).toBe(200);
+    expect(s.byMeal.snack.energy).toMatchObject({ consumed: 200, target: 200 }); // Snacks: 10 % von 2000
+    expect(s.byMeal.breakfast.energy.target + s.byMeal.lunch.energy.target + s.byMeal.dinner.energy.target).toBeCloseTo(1800);
     expect(s.coverage.fiber).toBe(1); // nur 1 von 2 Einträgen kennt Ballaststoffe
     expect(s.fiber?.consumed).toBe(10);
   });

@@ -41,7 +41,7 @@ const MODE_OPTIONS: { value: MacroMode; label: string }[] = [
   { value: 'perKg', label: 'g/kg' },
   { value: 'remainder', label: 'Rest' },
 ];
-const MACRO_LABEL: Record<MacroKey, string> = { protein: 'Protein', carbs: 'Kohlenhydrate', fat: 'Fett' };
+const MACRO_LABEL: Record<MacroKey, string> = { protein: 'Eiweiß', carbs: 'Kohlenhydrate', fat: 'Fett' };
 const MACRO_COLOR: Record<MacroKey, ThemeColor> = { protein: 'protein', carbs: 'carbs', fat: 'fat' };
 
 type MacroForm = { mode: MacroMode; value: string };

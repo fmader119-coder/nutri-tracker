@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 import type { DateKey } from '@/domain/dates';
-import { nutrientsForPortion, quickAddNutrients, type Meal, type Portion } from '@/domain/diary';
+import { nutrientsForPortion, portionToBaseAmount, quickAddNutrients, type Meal, type Portion } from '@/domain/diary';
 import { uuidv7 } from '@/domain/ids';
 import type { AppDb } from '@/db/types';
 import { diaryEntries, foods, type FoodRow } from '@/db/schema';
@@ -47,15 +47,22 @@ export function addQuickEntry(db: AppDb, input: QuickAddInput, now: number = Dat
   return id;
 }
 
+function portionValues(food: FoodRow, portion: Portion) {
+  const serving = portion.unit === 'serving' ? food.servings.find((s) => s.id === portion.servingId) : undefined;
+  return {
+    amount: portionToBaseAmount(food, portion),
+    servingLabel: serving?.label ?? null,
+    servingCount: portion.unit === 'serving' ? portion.count : null,
+    nutrients: nutrientsForPortion(food, portion),
+  };
+}
+
 export function addFoodEntry(
   db: AppDb,
   input: { date: DateKey; meal: Meal; food: FoodRow; portion: Portion },
   now: number = Date.now(),
 ): string {
   const { food, portion } = input;
-  const nutrients = nutrientsForPortion(food, portion);
-  const serving = portion.unit === 'serving' ? food.servings.find((s) => s.id === portion.servingId) : undefined;
-  const amount = portion.unit === 'base' ? portion.amount : (serving?.amount ?? 0) * portion.count;
   const id = uuidv7(now);
   db.transaction((tx) => {
     ensureDaySnapshot(tx, input.date, now);
@@ -67,11 +74,8 @@ export function addFoodEntry(
         foodId: food.id,
         name: food.name,
         brand: food.brand,
-        amount,
         baseUnit: food.baseUnit,
-        servingLabel: serving?.label ?? null,
-        servingCount: portion.unit === 'serving' ? portion.count : null,
-        nutrients,
+        ...portionValues(food, portion),
         loggedAt: now,
         createdAt: now,
         updatedAt: now,
@@ -83,6 +87,25 @@ export function addFoodEntry(
       .run();
   });
   return id;
+}
+
+export const entryQuery = (db: AppDb, id: string) =>
+  db
+    .select()
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
+
+/** Menge (und Mahlzeit) eines Eintrags ändern. */
+export function updateFoodEntry(
+  db: AppDb,
+  id: string,
+  input: { meal: Meal; food: FoodRow; portion: Portion },
+  now: number = Date.now(),
+): void {
+  db.update(diaryEntries)
+    .set({ meal: input.meal, ...portionValues(input.food, input.portion), updatedAt: now, dirty: true })
+    .where(eq(diaryEntries.id, id))
+    .run();
 }
 
 export function deleteEntry(db: AppDb, id: string, now: number = Date.now()): void {

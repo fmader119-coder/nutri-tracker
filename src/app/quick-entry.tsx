@@ -39,7 +39,7 @@ export default function QuickEntryScreen() {
         energyKcal: parseNumber(kcal),
         ...macros,
       });
-      router.dismissAll();
+      router.dismissTo({ pathname: '/meal/[meal]', params: { meal, date: params.date ?? todayKey() } });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -65,7 +65,7 @@ export default function QuickEntryScreen() {
           />
           <View style={styles.row}>
             <View style={styles.flex}>
-              <NumberField label="Protein" value={protein} onChangeText={setProtein} unit="g" placeholder="0" />
+              <NumberField label="Eiweiß" value={protein} onChangeText={setProtein} unit="g" placeholder="0" />
             </View>
             <View style={styles.flex}>
               <NumberField label="Kohlenhydr." value={carbs} onChangeText={setCarbs} unit="g" placeholder="0" />

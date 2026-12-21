@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 const FIELDS: { key: NutrientKey; label: string; unit: string }[] = [
   { key: 'energyKcal', label: 'Kalorien', unit: 'kcal' },
-  { key: 'protein', label: 'Protein', unit: 'g' },
+  { key: 'protein', label: 'Eiweiß', unit: 'g' },
   { key: 'carbs', label: 'Kohlenhydrate', unit: 'g' },
   { key: 'sugar', label: 'davon Zucker', unit: 'g' },
   { key: 'fat', label: 'Fett', unit: 'g' },

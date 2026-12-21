@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { loadBasics, loadPopular } from '@/data/food-db';
 import { seedDefaults } from '@/data/seed';
 import { seedTemplates } from '@/data/trainings';
 import { Colors } from '@/constants/theme';
@@ -36,6 +37,17 @@ export default function RootLayout() {
     if (ready || error) SplashScreen.hideAsync();
   }, [ready, error]);
 
+  // Lebensmittel-Datenbank kurz nach dem Start holen: dann ist sie bei der ersten Suche da – auch offline
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      loadBasics()
+        .then(loadPopular)
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   return (
     <ThemeProvider value={navTheme(colorScheme === 'dark')}>
       {error ? (
@@ -56,7 +68,8 @@ export default function RootLayout() {
             name="day-profile"
             options={{ presentation: 'formSheet', title: 'Tagesprofil', sheetAllowedDetents: [0.7, 1] }}
           />
-          <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Essen hinzufügen' }} />
+          <Stack.Screen name="meal/[meal]" options={{ title: 'Mahlzeit' }} />
+          <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Lebensmittel hinzufügen' }} />
           <Stack.Screen name="food/[id]" options={{ presentation: 'modal', title: 'Lebensmittel' }} />
           <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
           <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />

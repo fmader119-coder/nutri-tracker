@@ -60,8 +60,8 @@ const head = [
   // App unter der Statusleiste und polstert sich per Safe-Area selbst (Hintergrund geht bis ganz oben).
   `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`,
   // Browser-Leisten (Safari, Chrome) in der Hintergrundfarbe der App statt im Akzent-Türkis
-  `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">`,
-  `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">`,
+  `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EFF2F7">`,
+  `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#28334A">`,
   // Updates: beim Zurückkehren in die App nach einer neuen Version fragen; übernimmt ein neuer
   // Service Worker, einmal neu laden (nicht beim allerersten Installieren).
   `<script>if('serviceWorker' in navigator){var sw=navigator.serviceWorker,had=!!sw.controller,re=false;` +
@@ -84,7 +84,13 @@ if (!html.includes('rel="manifest"')) {
 }
 
 // 3. Service Worker mit Precache-Liste aller Build-Dateien
-const files = listFiles(dist).filter((f) => !GENERATED.has(f)).sort();
+// Die Lebensmittel-Datenbank (fooddb/) liegt in einem eigenen Cache: Sie ändert sich selten und muss
+// nicht bei jedem App-Update neu geladen werden. Die App lädt sie kurz nach dem Start, Barcode-Teilstücke (fooddb/b/) erst bei Bedarf.
+const all = listFiles(dist).filter((f) => !GENERATED.has(f)).sort();
+const files = all.filter((f) => !f.startsWith('fooddb/'));
+const dbHash = createHash('sha256');
+for (const f of all.filter((f) => f.startsWith('fooddb/'))) dbHash.update(f).update(readFileSync(join(dist, f)));
+const dbVersion = dbHash.digest('hex').slice(0, 12);
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
 const version = hash.digest('hex').slice(0, 12);
@@ -92,7 +98,9 @@ const precache = ['', ...files.filter((f) => f !== 'index.html')];
 
 const sw = `// Automatisch erzeugt von scripts/pwa.mjs – nicht von Hand bearbeiten.
 const CACHE = 'nutritrack-${version}';
+const DB_CACHE = 'nutritrack-db-${dbVersion}';
 const SCOPE = self.registration.scope;
+const DB_PATH = SCOPE + 'fooddb/';
 const PRECACHE = ${JSON.stringify(precache)};
 
 self.addEventListener('install', (event) => {
@@ -106,7 +114,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nutritrack-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nutritrack-') && k !== CACHE && k !== DB_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -120,7 +128,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(SCOPE, res.clone()));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(SCOPE, copy));
+          }
           return res.ok ? res : caches.match(SCOPE).then((cached) => cached ?? res);
         })
         .catch(() => caches.match(SCOPE)),
@@ -136,7 +147,7 @@ self.addEventListener('fetch', (event) => {
         fetch(req).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+            caches.open(req.url.startsWith(DB_PATH) ? DB_CACHE : CACHE).then((c) => c.put(req, copy));
           }
           return res;
         }),

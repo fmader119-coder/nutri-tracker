@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { addFoodEntry, addQuickEntry, deleteEntry, entriesForDateQuery } from '@/data/diary';
 import { getDayPlan, resetDay, resolveDay, setDayEnergyDelta, setDayProfile } from '@/data/day-plans';
-import { findFoodByBarcode, searchLocalFoods, upsertOffFood } from '@/data/foods';
+import { findFoodByBarcode, searchLocalFoods, upsertFood } from '@/data/foods';
 import { archiveProfile, listProfiles, updateProfile } from '@/data/profiles';
 import { seedDefaults } from '@/data/seed';
 import { setWeight } from '@/data/weights';
@@ -94,8 +94,8 @@ describe('Tagebuch', () => {
       serving_size: '1 Riegel (25 g)',
       nutriments: { 'energy-kcal_100g': 400, proteins_100g: 8, carbohydrates_100g: 60, fat_100g: 14 },
     })!;
-    upsertOffFood(db, mapped);
-    const again = upsertOffFood(db, { ...mapped, name: 'Müsli-Riegel Schoko' }); // Update statt Duplikat
+    upsertFood(db, mapped);
+    const again = upsertFood(db, { ...mapped, name: 'Müsli-Riegel Schoko' }); // Update statt Duplikat
     expect(searchLocalFoods(db, 'musli schoko')).toHaveLength(1);
 
     const food = findFoodByBarcode(db, '036000291452')!;

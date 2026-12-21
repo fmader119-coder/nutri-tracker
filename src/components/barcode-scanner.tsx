@@ -1,11 +1,10 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/primitives';
 import type { ScannedFormat } from '@/domain/barcode';
-import { prepareBarcodeEngine } from '@/lib/barcode-engine';
 import { useTheme } from '@/hooks/use-theme';
 
 const BARCODE_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e'] as const;
@@ -21,14 +20,18 @@ function toFormat(type: string): ScannedFormat {
 
 /**
  * Kamera-Sucher für Lebensmittel-Barcodes (EAN-13/-8, UPC-A/-E).
- * Meldet jeden Code nur einmal, bis `paused` wieder false wird.
+ * Für iOS/Android; im Web siehe barcode-scanner.web.tsx. Meldet jeden Code nur einmal, bis `paused` wieder false wird.
  */
 export function BarcodeScanner({
   onScan,
+  active = true,
   paused,
-  height = 240,
+  height = 250,
 }: {
   onScan: (code: string, format: ScannedFormat) => void;
+  /** Kamera an/aus */
+  active?: boolean;
+  /** Kamera bleibt an, es wird aber nichts gemeldet */
   paused?: boolean;
   height?: number;
 }) {
@@ -37,9 +40,6 @@ export function BarcodeScanner({
   // zuletzt gemeldeter Code: der Scanner liefert denselben Code mehrmals pro Sekunde
   const last = useRef<string | null>(null);
 
-  useEffect(() => {
-    prepareBarcodeEngine();
-  }, []);
   useEffect(() => {
     if (!paused) last.current = null;
   }, [paused]);
@@ -66,9 +66,7 @@ export function BarcodeScanner({
         <ThemedText type="footnote" themeColor="textSecondary" style={styles.text}>
           {permission.canAskAgain
             ? 'Erlaube den Kamerazugriff, um Produkte per Barcode zu finden.'
-            : Platform.OS === 'web'
-              ? 'Kamerazugriff wurde abgelehnt. Einstellungen → Apps → Safari → Kamera → „Fragen“, dann neu öffnen.'
-              : 'Kamerazugriff wurde abgelehnt. Bitte in den Einstellungen erlauben.'}
+            : 'Kamerazugriff wurde abgelehnt. Bitte in den Einstellungen erlauben.'}
         </ThemedText>
         {permission.canAskAgain ? <Button title="Kamera erlauben" compact onPress={requestPermission} /> : null}
       </View>
@@ -80,7 +78,7 @@ export function BarcodeScanner({
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"
-        active={!paused}
+        active={active}
         barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
         onBarcodeScanned={paused ? undefined : handle}
       />

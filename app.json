@@ -25,9 +25,12 @@
       "name": "NutriTrack",
       "shortName": "NutriTrack",
       "lang": "de",
-      "themeColor": "#F2F2F7",
-      "backgroundColor": "#F2F2F7",
+      "themeColor": "#28334A",
+      "backgroundColor": "#28334A",
       "description": "Ernährungs- und Kalorien-Tracker mit Tagesprofilen"
+    },
+    "extra": {
+      "webUrl": "https://fmader119-coder.github.io/nutri-tracker"
     },
     "plugins": [
       "expo-router",
