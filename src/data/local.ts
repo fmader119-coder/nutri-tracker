@@ -14,7 +14,9 @@ export type LocalKey =
   | 'aiProvider'
   | 'maxHr'
   | 'climbingKcal'
-  | 'design';
+  | 'design'
+  /** angefangenes Rezept bzw. angefangene Mahlzeit (siehe data/collections.ts) */
+  | 'collectionDraft';
 
 export function getLocal(db: AppDb, key: LocalKey): string | null {
   return db.select().from(syncState).where(eq(syncState.key, key)).get()?.value ?? null;

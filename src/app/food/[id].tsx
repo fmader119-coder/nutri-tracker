@@ -17,20 +17,23 @@ import {
   Separator,
 } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { addFoodEntry, entryQuery, updateFoodEntry } from '@/data/diary';
+import { addTo, editRecipe } from '@/data/collections';
+import { entryQuery, updateFoodEntry } from '@/data/diary';
 import { foodQuery } from '@/data/foods';
 import { db } from '@/db/client';
 import { useLiveQuery } from '@/db/live';
 import { diaryEntries, foods } from '@/db/schema';
-import { todayKey } from '@/domain/dates';
 import {
   MEAL_SHORT_DE,
+  defaultPortion,
   visibleMeals,
   nutrientsForPortion,
+  portionOf,
+  toItem,
   type Meal,
   type Portion,
-  type Serving,
 } from '@/domain/diary';
+import { goBack, useAddTarget } from '@/hooks/use-add-target';
 import { useProfiles } from '@/hooks/use-day';
 import { NUTRIENTS, type NutrientKey } from '@/domain/nutrients';
 
@@ -41,19 +44,17 @@ const SOURCE_LABEL: Record<string, string> = {
   bls: 'Bundeslebensmittelschlüssel 4.0',
   off: 'Open Food Facts',
 };
-/** Vorauswahl: eine Portion, aber nie die ganze Packung oder Literflasche. */
-const typicalServing = (servings: readonly Serving[]) =>
-  servings.find((s) => s.id !== 'package' && s.amount <= 500)?.id;
 const formatInput = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 
 /** Menge wählen und eintragen bzw. einen Eintrag ändern. */
 export default function FoodScreen() {
-  const params = useLocalSearchParams<{ id: string; date?: string; meal?: Meal; entry?: string }>();
+  const params = useLocalSearchParams<{ id: string; entry?: string }>();
+  const { target, params: addParams } = useAddTarget();
   const food = useLiveQuery(() => foodQuery(db, params.id).get(), [foods]);
   // Mit `entry` wird ein vorhandener Eintrag geändert statt ein neuer angelegt
   const entry = useLiveQuery(() => (params.entry ? entryQuery(db, params.entry).get() : undefined), [diaryEntries]);
   const { settings } = useProfiles();
-  const [meal, setMeal] = useState<Meal>(params.meal ?? 'snack');
+  const [meal, setMeal] = useState<Meal>(target.meal);
   // 'base' = g/ml, sonst Portions-ID
   const [unit, setUnit] = useState<string | null>(null);
   const [amountText, setAmountText] = useState<string | null>(null);
@@ -68,12 +69,12 @@ export default function FoodScreen() {
   }
 
   const u = food.baseUnit;
-  const entryServing = entry?.servingCount ? food.servings.find((s) => s.label === entry.servingLabel) : undefined;
-  const initialUnit = entry ? (entryServing?.id ?? 'base') : (typicalServing(food.servings) ?? 'base');
-  const selected = unit ?? initialUnit;
+  // Vorauswahl: bisherige Menge des Eintrags, sonst eine übliche Portion
+  const initial = entry ? portionOf(food, entry) : defaultPortion(food);
+  const selected = unit ?? (initial.unit === 'serving' ? initial.servingId : 'base');
   const isBase = selected === 'base';
   // Beim Ändern steht die bisherige Menge drin, solange die Einheit nicht gewechselt wird
-  const previous = entry && unit === null ? (entryServing ? entry.servingCount : entry.amount) : null;
+  const previous = entry && unit === null ? (initial.unit === 'serving' ? initial.count : initial.amount) : null;
   const amountDefault = previous ? formatInput(previous) : isBase ? '100' : '1';
   const amount = parseNumber(amountText ?? amountDefault);
   const portion: Portion | null =
@@ -93,10 +94,9 @@ export default function FoodScreen() {
   const save = () => {
     if (!portion) return setError('Bitte eine Menge angeben.');
     try {
-      const date = params.date ?? todayKey();
       if (entry) updateFoodEntry(db, entry.id, { meal, food, portion });
-      else addFoodEntry(db, { date, meal, food, portion });
-      router.dismissTo({ pathname: '/meal/[meal]', params: { meal, date } });
+      else addTo(db, { ...target, meal }, [toItem(food, portion)]);
+      goBack({ ...addParams, meal });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -120,7 +120,7 @@ export default function FoodScreen() {
               {[
                 food.brand,
                 `${formatNumber(food.per100.energyKcal ?? 0)} kcal / 100 ${u}`,
-                SOURCE_LABEL[food.source] ?? null,
+                food.recipe ? 'eigenes Rezept' : (SOURCE_LABEL[food.source] ?? null),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -197,13 +197,25 @@ export default function FoodScreen() {
             </Banner>
           ) : null}
 
-          <Segmented
-            options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
-            value={meal}
-            onChange={setMeal}
-          />
+          {target.draft ? null : (
+            <Segmented
+              options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
+              value={meal}
+              onChange={setMeal}
+            />
+          )}
           {error ? <Banner>{error}</Banner> : null}
           <Button title={entry ? 'Änderung speichern' : 'Hinzufügen'} onPress={save} disabled={!portion} />
+          {food.recipe && !target.draft && !food.deletedAt ? (
+            <Button
+              title="Rezept bearbeiten"
+              variant="ghost"
+              onPress={() => {
+                editRecipe(db, food);
+                router.replace({ pathname: '/collection', params: addParams });
+              }}
+            />
+          ) : null}
         </ScrollView>
       </ScreenTransition>
     </ThemedView>

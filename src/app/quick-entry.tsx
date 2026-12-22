@@ -1,4 +1,3 @@
-import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,17 +6,18 @@ import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, NumberField, parseNumber, Segmented, TextField } from '@/components/ui/primitives';
 import { Spacing } from '@/constants/theme';
-import { addQuickEntry } from '@/data/diary';
+import { addTo } from '@/data/collections';
+import { quickItem } from '@/data/diary';
 import { db } from '@/db/client';
-import { todayKey } from '@/domain/dates';
 import { MEAL_SHORT_DE, visibleMeals, type Meal } from '@/domain/diary';
+import { goBack, useAddTarget } from '@/hooks/use-add-target';
 import { useProfiles } from '@/hooks/use-day';
 import { energyFromMacros } from '@/domain/nutrients';
 
 export default function QuickEntryScreen() {
-  const params = useLocalSearchParams<{ date: string; meal: Meal }>();
+  const { target, params } = useAddTarget();
   const { settings } = useProfiles();
-  const [meal, setMeal] = useState<Meal>(params.meal ?? 'snack');
+  const [meal, setMeal] = useState<Meal>(target.meal);
   const [name, setName] = useState('');
   const [kcal, setKcal] = useState('');
   const [protein, setProtein] = useState('');
@@ -31,14 +31,8 @@ export default function QuickEntryScreen() {
 
   const save = () => {
     try {
-      addQuickEntry(db, {
-        date: params.date ?? todayKey(),
-        meal,
-        name,
-        energyKcal: parseNumber(kcal),
-        ...macros,
-      });
-      router.dismissTo({ pathname: '/meal/[meal]', params: { meal, date: params.date ?? todayKey() } });
+      addTo(db, { ...target, meal }, [quickItem({ name, energyKcal: parseNumber(kcal), ...macros })]);
+      goBack({ ...params, meal });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -48,11 +42,13 @@ export default function QuickEntryScreen() {
     <ThemedView style={styles.flex}>
       <ScreenTransition kind="modal">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Segmented
-            options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
-            value={meal}
-            onChange={setMeal}
-          />
+          {target.draft ? null : (
+            <Segmented
+              options={visibleMeals(settings.mealPlan, [{ meal }]).map((m) => ({ value: m, label: MEAL_SHORT_DE[m] }))}
+              value={meal}
+              onChange={setMeal}
+            />
+          )}
           <TextField
             label="Bezeichnung (optional)"
             value={name}

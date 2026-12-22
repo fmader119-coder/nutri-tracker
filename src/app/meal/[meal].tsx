@@ -11,7 +11,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { deleteEntry } from '@/data/diary';
 import { db } from '@/db/client';
 import { formatDayLabel, todayKey } from '@/domain/dates';
-import { MEAL_LABEL_DE, MEALS, type Meal } from '@/domain/diary';
+import { formatAmount, MEAL_LABEL_DE, MEALS, type Meal } from '@/domain/diary';
 import { useDay } from '@/hooks/use-day';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -66,14 +66,7 @@ export default function MealScreen() {
 function EntryRow({ entry: e }: { entry: Entry }) {
   const theme = useTheme();
   const n = e.nutrients;
-  const amount =
-    e.servingCount && e.servingLabel
-      ? e.servingCount === 1
-        ? e.servingLabel
-        : `${formatNumber(e.servingCount, 2)} × ${e.servingLabel.replace(/^1\s/, '')}`
-      : e.amount
-        ? `${formatNumber(e.amount)} ${e.baseUnit ?? 'g'}`
-        : null;
+  const amount = formatAmount(e);
   return (
     <View style={styles.entry}>
       <Pressable

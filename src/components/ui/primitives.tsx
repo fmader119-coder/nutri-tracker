@@ -183,6 +183,7 @@ export function NumberField({
   unit,
   placeholder,
   width,
+  accessibilityLabel,
 }: {
   label?: string;
   value: string;
@@ -190,6 +191,8 @@ export function NumberField({
   unit?: string;
   placeholder?: string;
   width?: number;
+  /** nur ohne sichtbares `label` nötig */
+  accessibilityLabel?: string;
 }) {
   const theme = useTheme();
   return (
@@ -203,6 +206,7 @@ export function NumberField({
         <TextInput
           value={value}
           onChangeText={(t) => onChangeText(t.replace(/[^0-9.,-]/g, ''))}
+          accessibilityLabel={accessibilityLabel ?? label}
           keyboardType="decimal-pad"
           inputMode="decimal"
           placeholder={placeholder}

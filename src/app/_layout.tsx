@@ -82,6 +82,10 @@ export default function RootLayout() {
           />
           <Stack.Screen name="meal/[meal]" options={{ title: 'Mahlzeit' }} />
           <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Lebensmittel hinzufügen' }} />
+          <Stack.Screen name="scan" options={{ presentation: 'modal', title: 'Barcode scannen' }} />
+          <Stack.Screen name="photo-food" options={{ presentation: 'modal', title: 'Essen vom Foto' }} />
+          <Stack.Screen name="add-more" options={{ presentation: 'modal', title: 'Mehr' }} />
+          <Stack.Screen name="collection" options={{ presentation: 'modal', title: 'Anlegen' }} />
           <Stack.Screen name="food/[id]" options={{ presentation: 'modal', title: 'Lebensmittel' }} />
           <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
           <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />

@@ -9,18 +9,22 @@ export interface SelectProps<T extends string> {
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** Beschriftung nur für Screenreader */
+  hideLabel?: boolean;
 }
 
 /** Dropdown-Menü. iOS/Android: Liste über dem Inhalt; im Web das Menü des Browsers (select.web.tsx). */
-export function Select<T extends string>({ label, value, options, onChange }: SelectProps<T>) {
+export function Select<T extends string>({ label, value, options, onChange, hideLabel }: SelectProps<T>) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value)?.label ?? '';
   return (
     <View style={styles.wrap}>
-      <ThemedText type="footnote" themeColor="textSecondary" style={styles.label}>
-        {label}
-      </ThemedText>
+      {hideLabel ? null : (
+        <ThemedText type="footnote" themeColor="textSecondary" style={styles.label}>
+          {label}
+        </ThemedText>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected}. Ändern`}

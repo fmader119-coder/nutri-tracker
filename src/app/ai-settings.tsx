@@ -98,8 +98,8 @@ export default function AiSettingsScreen() {
             title="Anbieter"
             footer={
               active
-                ? `Aktiv: ${AI_NAME[active]}. Die KI wertet Tagesbeschreibungen aus, schätzt Trainings ein und liest Nährwerttabellen ab.`
-                : 'Die KI wertet Tagesbeschreibungen aus, schätzt Trainings ein und liest Nährwerttabellen ab.'
+                ? `Aktiv: ${AI_NAME[active]}. Die KI schätzt Essen auf Fotos, wertet Trainings aus und liest Nährwerttabellen ab.`
+                : 'Die KI schätzt Essen auf Fotos, wertet Trainings aus und liest Nährwerttabellen ab.'
             }>
             <Segmented options={PROVIDERS} value={tab} onChange={choose} />
           </Section>

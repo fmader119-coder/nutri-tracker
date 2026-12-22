@@ -12,6 +12,7 @@ import { createUserFood } from '@/data/foods';
 import { db } from '@/db/client';
 import type { NutrientKey, NutrientMap } from '@/domain/nutrients';
 import { pickLabelImage } from '@/lib/pick-image';
+import { useAddTarget } from '@/hooks/use-add-target';
 import { useTheme } from '@/hooks/use-theme';
 
 const FIELDS: { key: NutrientKey; label: string; unit: string }[] = [
@@ -36,9 +37,8 @@ export default function FoodNewScreen() {
     barcode?: string;
     name?: string;
     brand?: string;
-    date?: string;
-    meal?: string;
   }>();
+  const { params: target } = useAddTarget();
   const theme = useTheme();
   const ai = useAi();
   const [name, setName] = useState(params.name ?? '');
@@ -85,7 +85,7 @@ export default function FoodNewScreen() {
         per100,
         servings: amount ? [{ id: 'serving', label: serving.label.trim() || '1 Portion', amount }] : [],
       });
-      router.replace({ pathname: '/food/[id]', params: { id: food.id, date: params.date, meal: params.meal } });
+      router.replace({ pathname: '/food/[id]', params: { id: food.id, ...target } });
     } catch (e) {
       setMsg({ tone: 'warning', text: (e as Error).message });
     }

@@ -1,6 +1,7 @@
 /**
  * Tagebuch: Portionen in Nährwerte umrechnen und Tagessummen bilden.
  */
+import type { DateKey } from './dates';
 import type { ResolvedTargets } from './goals';
 import { energyFromMacros, scaleNutrients, sumNutrients, type NutrientMap } from './nutrients';
 
@@ -85,6 +86,97 @@ export function portionToBaseAmount(food: FoodNutrition, portion: Portion): numb
 export function nutrientsForPortion(food: FoodNutrition, portion: Portion): NutrientMap {
   const amount = portionToBaseAmount(food, portion);
   return scaleNutrients(food.per100, amount / 100);
+}
+
+/** Vorauswahl: eine übliche Portion, aber nie die ganze Packung oder Literflasche; sonst 100 g/ml. */
+export function defaultPortion(food: Pick<FoodNutrition, 'servings'>): Portion {
+  const s = food.servings.find((x) => x.id !== 'package' && x.amount <= 500);
+  return s ? { unit: 'serving', servingId: s.id, count: 1 } : { unit: 'base', amount: 100 };
+}
+
+/**
+ * Etwas Gegessenes mit fester Menge: so steht es im Tagebuch, in Rezepten und in gespeicherten Mahlzeiten.
+ * `nutrients` gelten für die ganze Menge; ohne `foodId` ist es ein Schnelleintrag oder eine KI-Schätzung.
+ */
+export interface FoodItem {
+  foodId: string | null;
+  name: string;
+  brand: string | null;
+  amount: number | null;
+  baseUnit: BaseUnit | null;
+  servingLabel: string | null;
+  servingCount: number | null;
+  nutrients: NutrientMap;
+}
+
+export function toItem(
+  food: FoodNutrition & { id: string; name: string; brand: string | null },
+  portion: Portion,
+): FoodItem {
+  const serving = portion.unit === 'serving' ? food.servings.find((s) => s.id === portion.servingId) : undefined;
+  return {
+    foodId: food.id,
+    name: food.name,
+    brand: food.brand,
+    baseUnit: food.baseUnit,
+    amount: portionToBaseAmount(food, portion),
+    servingLabel: serving?.label ?? null,
+    servingCount: portion.unit === 'serving' ? portion.count : null,
+    nutrients: nutrientsForPortion(food, portion),
+  };
+}
+
+/** Dieselbe Menge nochmal; gibt es die Portion nicht mehr, dann in g/ml. */
+export function portionOf(
+  food: Pick<FoodNutrition, 'servings'>,
+  item: Pick<FoodItem, 'amount' | 'servingLabel' | 'servingCount'>,
+): Portion {
+  const serving = item.servingCount ? food.servings.find((s) => s.label === item.servingLabel) : undefined;
+  if (serving) return { unit: 'serving', servingId: serving.id, count: item.servingCount! };
+  return item.amount ? { unit: 'base', amount: item.amount } : defaultPortion(food);
+}
+
+const de = (n: number, digits: number) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
+
+/** „2 × Scheibe (50 g)“, „90 g“; null ohne Mengenangabe */
+export function formatAmount(
+  item: Pick<FoodItem, 'amount' | 'baseUnit' | 'servingLabel' | 'servingCount'>,
+): string | null {
+  const base = item.amount ? `${de(item.amount, item.amount < 10 ? 1 : 0)} ${item.baseUnit ?? 'g'}` : null;
+  if (!item.servingCount || !item.servingLabel) return base;
+  // Steht die Menge schon im Namen („1 Portion (30 g)“), nicht doppelt zeigen
+  const label = item.servingLabel.replace(/\s*\([\d.,]+\s*(g|ml)\)$/i, '');
+  const count = item.servingCount === 1 ? label : `${de(item.servingCount, 2)} × ${label.replace(/^1\s/, '')}`;
+  return base ? `${count} (${base})` : count;
+}
+
+export const sumItems = (items: readonly Pick<FoodItem, 'nutrients'>[]): NutrientMap =>
+  sumNutrients(items.map((i) => i.nutrients)).total;
+
+/** Rezept: Zutaten und wie viele Portionen daraus werden. */
+export interface Recipe {
+  portions: number;
+  items: FoodItem[];
+}
+
+/**
+ * Rezept in Nährwerte pro 100 g und eine Portionsgröße umrechnen. Das Gewicht ist die Summe der Zutaten;
+ * Zutaten ohne Menge (Schnelleinträge) zählen mit 0 g. Fehlt jede Menge, gilt eine Portion als 100 g.
+ */
+export function recipeNutrition({ portions, items }: Recipe): FoodNutrition {
+  const weight = items.reduce((sum, i) => sum + (i.amount ?? 0), 0) || portions * 100;
+  return {
+    baseUnit: 'g',
+    per100: scaleNutrients(sumItems(items), 100 / weight),
+    servings: [{ id: 'portion', label: '1 Portion', amount: weight / portions }],
+  };
+}
+
+/** Frühere Einträge einer Mahlzeit, nach Tagen (neueste zuerst). */
+export function groupByDay<T extends { date: DateKey }>(entries: readonly T[]): { date: DateKey; items: T[] }[] {
+  const days = new Map<DateKey, T[]>();
+  for (const e of entries) days.set(e.date, [...(days.get(e.date) ?? []), e]);
+  return [...days].map(([date, items]) => ({ date, items })).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Quick-Add: nur kcal und/oder Makros. Fehlen kcal, werden sie aus Makros berechnet. */

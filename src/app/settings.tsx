@@ -124,7 +124,7 @@ export default function SettingsScreen() {
             </Section>
 
             {/* KI */}
-            <Section title="KI" footer="Wertet Trainings aus und liest Nährwerttabellen ab. Gemini ist kostenlos.">
+            <Section title="KI" footer="Schätzt Essen auf Fotos, wertet Trainings aus und liest Nährwerttabellen ab. Gemini ist kostenlos.">
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/ai-settings')}

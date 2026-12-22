@@ -10,7 +10,7 @@
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import type { DaySnapshot } from '@/domain/day-plan';
-import type { BaseUnit, Meal, Serving } from '@/domain/diary';
+import type { BaseUnit, Meal, Serving, FoodItem, Recipe } from '@/domain/diary';
 import type { GoalSpec } from '@/domain/goals';
 import type { NutrientMap } from '@/domain/nutrients';
 import type { PhaseColor, PhasePlan } from '@/domain/phases';
@@ -39,6 +39,8 @@ export const foods = sqliteTable(
     baseUnit: text('base_unit').$type<BaseUnit>().notNull().default('g'),
     per100: text('per100', { mode: 'json' }).$type<NutrientMap>().notNull(),
     servings: text('servings', { mode: 'json' }).$type<Serving[]>().notNull().default([]),
+    /** Zutaten, wenn es ein eigenes Rezept ist (per100 und servings sind daraus berechnet) */
+    recipe: text('recipe', { mode: 'json' }).$type<Recipe>(),
     imageUrl: text('image_url'),
     nutriScore: text('nutri_score'),
     /** Normalisierter Suchtext (Kleinbuchstaben, ohne Diakritika) */
@@ -102,6 +104,16 @@ export const diaryEntries = sqliteTable(
   },
   (t) => [index('diary_date_idx').on(t.date, t.meal)],
 );
+
+/** Gespeicherte Mahlzeiten: mehrere Lebensmittel, die mit einem Tippen eingetragen werden. */
+export const mealTemplates = sqliteTable('meal_templates', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  items: text('items', { mode: 'json' }).$type<FoodItem[]>().notNull(),
+  lastUsedAt: integer('last_used_at'),
+  useCount: integer('use_count').notNull().default(0),
+  ...syncColumns,
+});
 
 export const bodyWeights = sqliteTable('body_weights', {
   date: text('date').primaryKey(),

@@ -31,6 +31,13 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
 
 ## Essen hinzufügen
 
+- **Seite zum Hinzufügen** (`src/app/add-entry.tsx`): oben Kamera, Barcode und Mehr, darunter Suche und die gewohnten
+  Lebensmittel (Häufig je Mahlzeit, Zuletzt, Eigene) mit der zuletzt gegessenen Menge. Plus trägt sofort ein, nochmal
+  tippen nimmt es zurück.
+- **Kamera** (`src/app/photo-food.tsx`): Foto vom Essen, die KI schätzt Bestandteile, Mengen, kcal und Makros. Alles ist
+  vor dem Eintragen änderbar; das Foto wird nicht gespeichert.
+- **Rezepte** sind eigene Lebensmittel mit Zutaten (`foods.recipe`), **gespeicherte Mahlzeiten** Listen von
+  Lebensmitteln (`meal_templates`). Beide entstehen im selben Editor (`src/app/collection.tsx`, Entwurf in `sync_state`).
 - **Mitgelieferte Datenbank** (`public/fooddb`, funktioniert offline): 7.149 Grundnahrungsmittel und Gerichte aus dem
   Bundeslebensmittelschlüssel, davon 269 kuratiert mit Portionsgrößen und österreichischen Namen, dazu 472.542
   Markenprodukte aus AT/DE/CH aus Open Food Facts.
@@ -58,7 +65,7 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
 - **Loggen** (`src/app/log-training.tsx`): Dauer und RPE 1–10 sind Pflicht, optional mit FIT-Datei. Erst dann zählt das Training zum kcal-Ziel; Basis ist das Standardprofil (Ruhetag).
 - **Energie-Schätzung:** eigene kcal/min aus hochgeladenen Trainings (Median je Sportart), sonst MET-Werte aus dem [Adult Compendium of Physical Activities 2024](https://pacompendium.com/sports/): netto = (MET − 1) × kg × h. Klettern und Bouldern rechnen für die ganze Einheit inkl. Pausen (3,0–4,3 MET, Annahme: rund ein Drittel Kletterzeit), Uhrwerte zählen dort zu 70 %. Die Anstrengung (RPE 2 / 5 / 8 = locker / mittel / hart) wird dazwischen linear gerechnet.
 - **FIT-Dateien** (Suunto, Garmin …) beim Loggen; der Verlauf steht unten im Tab Training. Die KI schätzt die Netto-kcal, übernommen wird höchstens ±30 % um Uhr- und RPE-Wert. Auswertung mit dem [FIT JavaScript SDK](https://github.com/garmin/fit-javascript-sdk): Sportart, Dauer, kcal, Herzfrequenz, Zeit in Zonen (% HFmax), Trainingslast (Edwards-TRIMP), Verlauf über 12 Wochen je Sportart.
-- **KI** (Einstellungen → KI; Schlüssel nur auf dem Gerät gespeichert): wertet FIT-Trainings aus (kcal und Einschätzung) und liest Nährwerttabellen ab.
+- **KI** (Einstellungen → KI; Schlüssel nur auf dem Gerät gespeichert): wertet FIT-Trainings aus (kcal und Einschätzung), schätzt Essen auf Fotos und liest Nährwerttabellen ab.
   - **Gemini (Standard, kostenlos):** Schlüssel in [Google AI Studio](https://aistudio.google.com/apikey) erstellen. Die App wählt beim Speichern automatisch das neueste verfügbare Flash-Modell. Kostenloses Kontingent mit Tageslimits; Google kann Eingaben im Gratis-Kontingent zur Produktverbesserung nutzen.
   - **Claude (optional, kostenpflichtig):** eigener Anthropic-Schlüssel, Modell `claude-opus-5-5`, serverseitige Fallbacks aktiv.
 - **Gewicht** (Tab): pro Tag eintragen, ändern, löschen; Verlauf über 30/90 Tage, 1 Jahr oder alles.

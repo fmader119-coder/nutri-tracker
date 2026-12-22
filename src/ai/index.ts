@@ -13,7 +13,7 @@ import { claudeAsk } from './claude';
 import { GEMINI_FALLBACK_MODEL, geminiAskResilient } from './gemini';
 import * as tasks from './tasks';
 
-export { AiError, type LabelImage, type LabelReading } from './tasks';
+export { AiError, type LabelImage, type LabelReading, type PhotoEstimate, type PhotoFood } from './tasks';
 
 export type AiProvider = 'gemini' | 'claude';
 export const AI_NAME: Record<AiProvider, string> = { gemini: 'Gemini', claude: 'Claude' };
@@ -63,3 +63,6 @@ export const assessTraining = (
 ) => tasks.assessTraining(currentAsk(), training, history, ctx);
 
 export const readNutritionLabel = (image: tasks.LabelImage) => tasks.readNutritionLabel(currentAsk(), image);
+
+export const estimateFoodPhoto = (image: tasks.LabelImage, hint: string) =>
+  tasks.estimateFoodPhoto(currentAsk(), image, hint);

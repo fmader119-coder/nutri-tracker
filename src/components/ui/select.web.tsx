@@ -8,19 +8,22 @@ import { useTheme } from '@/hooks/use-theme';
 import type { SelectProps } from './select';
 
 /** Echtes <select>: öffnet auf dem iPhone das gewohnte Systemmenü und ist per Tastatur bedienbar. */
-export function Select<T extends string>({ label, value, options, onChange }: SelectProps<T>) {
+export function Select<T extends string>({ label, value, options, onChange, hideLabel }: SelectProps<T>) {
   const theme = useTheme();
   const id = useId();
   return (
     <View style={styles.wrap}>
-      <label htmlFor={id}>
-        <ThemedText type="footnote" themeColor="textSecondary" style={styles.label}>
-          {label}
-        </ThemedText>
-      </label>
+      {hideLabel ? null : (
+        <label htmlFor={id}>
+          <ThemedText type="footnote" themeColor="textSecondary" style={styles.label}>
+            {label}
+          </ThemedText>
+        </label>
+      )}
       <View>
         <select
           id={id}
+          aria-label={hideLabel ? label : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
           style={{

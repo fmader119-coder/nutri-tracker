@@ -5,6 +5,7 @@
 import * as z from 'zod/v4';
 
 import type { TrainingAssessment, TrainingRow } from '@/db/schema';
+import { energyFromMacros } from '@/domain/nutrients';
 import { formatDuration, SPORT_INFO } from '@/domain/training';
 
 /** Verständliche Fehlermeldung für die Oberfläche. */
@@ -140,4 +141,75 @@ export async function readNutritionLabel(ask: Ask, image: LabelImage): Promise<L
     throw new AiError('Auf dem Foto war keine Nährwerttabelle lesbar. Bitte näher und scharf fotografieren.');
   }
   return out;
+}
+
+// ── Essen vom Foto schätzen ─────────────────────────────────────────────────
+
+const PhotoSchema = z.object({
+  isFood: z.boolean().describe('false, wenn auf dem Foto kein Essen oder Getränk zu sehen ist'),
+  items: z
+    .array(
+      z.object({
+        name: z.string().describe('Kurzer deutscher Name, z. B. „Spaghetti, gekocht“'),
+        grams: z.number().describe('Geschätzte essbare Menge auf dem Foto in g (Getränke: ml)'),
+        liquid: z.boolean().describe('true bei Getränken'),
+        energyKcal: z.number().describe('kcal pro 100 g bzw. 100 ml, so wie zubereitet'),
+        protein: z.number().describe('Eiweiß in g pro 100 g'),
+        carbs: z.number().describe('Kohlenhydrate in g pro 100 g'),
+        fat: z.number().describe('Fett in g pro 100 g'),
+      }),
+    )
+    .describe('Bestandteile einzeln, höchstens 8'),
+  note: z.string().describe('Ein kurzer Satz: was die Schätzung am unsichersten macht'),
+});
+
+export interface PhotoFood {
+  name: string;
+  amount: number;
+  baseUnit: 'g' | 'ml';
+  per100: { energyKcal: number; protein: number; carbs: number; fat: number };
+}
+export interface PhotoEstimate {
+  foods: PhotoFood[];
+  note: string;
+}
+
+const clamp = (v: number, max: number) => (Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);
+
+export async function estimateFoodPhoto(ask: Ask, image: LabelImage, hint: string): Promise<PhotoEstimate> {
+  const out = await ask({
+    effort: 'medium',
+    maxTokens: 3000,
+    image,
+    system:
+      'Du schätzt für ein Ernährungstagebuch Mengen und Nährwerte von Essen auf Fotos. Zerlege ein Gericht in seine ' +
+      'wichtigsten Bestandteile (Beilage, Fleisch, Sauce …); ein einzelnes Produkt bleibt ein Eintrag. Schätze die ' +
+      'Menge anhand von Teller, Besteck, Hand oder Packung. Denke an unsichtbares Fett (Öl, Butter, Dressing) und ' +
+      'nimm es in die Nährwerte auf. Alle Nährwerte pro 100 g im zubereiteten Zustand, nicht für die ganze Menge. ' +
+      'Steht auf einer Packung etwas Lesbares, nutze es. Angaben im Hinweis gehen vor dem Augenschein.',
+    prompt: `Was ist auf dem Foto zu essen und zu trinken, und wie viel?${hint.trim() ? `\nHinweis: ${hint.trim().slice(0, 300)}` : ''}`,
+    schema: PhotoSchema,
+  });
+  const foods = out.items
+    .slice(0, 8)
+    .map((i): PhotoFood => {
+      const macros = { protein: clamp(i.protein, 100), carbs: clamp(i.carbs, 100), fat: clamp(i.fat, 100) };
+      return {
+        name: i.name.trim() || 'Essen',
+        amount: Math.round(clamp(i.grams, 3000)),
+        baseUnit: i.liquid ? 'ml' : 'g',
+        // Weniger kcal, als die Makros enthalten, ist unmöglich; mehr geht (Alkohol)
+        per100: {
+          ...macros,
+          energyKcal: Math.round(Math.max(clamp(i.energyKcal, 900), energyFromMacros(macros) * 0.9)),
+        },
+      };
+    })
+    .filter((f) => f.amount > 0);
+  if (!out.isFood || !foods.length) {
+    throw new AiError(
+      'Auf dem Foto war kein Essen erkennbar. Bitte von schräg oben und mit genug Licht fotografieren.',
+    );
+  }
+  return { foods, note: out.note };
 }

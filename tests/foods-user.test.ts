@@ -3,7 +3,7 @@ import { migrate } from 'drizzle-orm/sql-js/migrator';
 import initSqlJs from 'sql.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createUserFood, findFoodByBarcode, recentFoodsQuery, searchLocalFoods, upsertFood } from '@/data/foods';
+import { createUserFood, findFoodByBarcode, pickFoods, searchLocalFoods, upsertFood } from '@/data/foods';
 import { addFoodEntry } from '@/data/diary';
 import { fetchProductByBarcode, searchOff } from '@/data/off-api';
 import type { AppDb } from '@/db/types';
@@ -57,13 +57,10 @@ describe('Eigene Produkte', () => {
 
   it('listet zuletzt verwendete Lebensmittel', () => {
     const food = createUserFood(db, { name: 'Haferflocken', baseUnit: 'g', per100: { energyKcal: 370 } });
-    expect(recentFoodsQuery(db).all()).toHaveLength(0);
+    const list = () => pickFoods(db, { meal: 'breakfast', sort: 'recent', today: '2026-12-19' });
+    expect(list()).toHaveLength(0);
     addFoodEntry(db, { date: '2026-12-19', meal: 'breakfast', food, portion: { unit: 'base', amount: 60 } });
-    expect(
-      recentFoodsQuery(db)
-        .all()
-        .map((f) => f.name),
-    ).toEqual(['Haferflocken']);
+    expect(list().map((p) => p.food.name)).toEqual(['Haferflocken']);
   });
 });
 
