@@ -6,7 +6,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { loadBasics, loadPopular } from '@/data/food-db';
 import { seedDefaults } from '@/data/seed';
-import { releasePlannedKcal } from '@/data/day-plans';
+import { raiseProteinGoal, releasePlannedKcal } from '@/data/day-plans';
 import { recalcClimbing } from '@/data/training-log';
 import { seedTemplates } from '@/data/trainings';
 import { Colors, type ThemeName } from '@/constants/theme';
@@ -114,6 +114,7 @@ function useDatabaseReady() {
         seedDefaults(db);
         seedTemplates(db);
         releasePlannedKcal(db);
+        raiseProteinGoal(db);
         recalcClimbing(db);
         setState({ ready: true });
       })

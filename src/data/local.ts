@@ -14,6 +14,7 @@ export type LocalKey =
   | 'aiProvider'
   | 'maxHr'
   | 'climbingKcal'
+  | 'proteinPerKg'
   | 'design'
   /** angefangenes Rezept bzw. angefangene Mahlzeit (siehe data/collections.ts) */
   | 'collectionDraft';

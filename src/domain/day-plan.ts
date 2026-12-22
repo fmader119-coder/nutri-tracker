@@ -140,7 +140,8 @@ export function resolveDayTargets(input: ResolveDayInput): DayTargets {
       emoji: snapshot.emoji,
       energyDeltaKcal: delta,
       spec,
-      targets: resolveGoalSpec(spec, { bodyWeightKg: snapshot.bodyWeightKg ?? input.bodyWeightKg }),
+      // Das Gewicht gilt je Datum und ist damit stabil; so zählt auch eines, das erst nach dem ersten Eintrag kommt
+      targets: resolveGoalSpec(spec, { bodyWeightKg: input.bodyWeightKg ?? snapshot.bodyWeightKg }),
     };
   }
 
@@ -201,7 +202,7 @@ export const DEFAULT_PROFILES: readonly Omit<GoalProfile, 'id'>[] = [
     sortOrder: 0,
     spec: {
       energyKcal: 2200,
-      protein: { mode: 'perKg', value: 1.8 },
+      protein: { mode: 'perKg', value: 2.0 },
       fat: { mode: 'percent', value: 30 },
       carbs: { mode: 'remainder' },
       fiberG: 30,

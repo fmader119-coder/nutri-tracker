@@ -16,7 +16,8 @@ import type { AppDb } from '@/db/types';
 import { dayPlans, type DayPlanRow } from '@/db/schema';
 
 import { listPhases } from './phases';
-import { getProfile, listProfiles } from './profiles';
+import { getLocal, setLocal } from './local';
+import { getProfile, listProfiles, updateProfile } from './profiles';
 import { getSetting } from './settings';
 import { loggedKcal, trainingRates } from './trainings';
 import { latestWeight } from './weights';
@@ -216,4 +217,25 @@ export function refreshSnapshotIfUsing(db: AppDb, date: DateKey, profileId: stri
   const profile = getProfile(db, profileId);
   if (!profile) return;
   upsertDayPlan(db, date, { snapshot: createSnapshot(profile, latestWeight(db, date), now, plan.snapshot.auto) }, now);
+}
+
+/**
+ * Einmalig nach dem Update: Eiweißziel in allen Profilen auf 2 g pro kg Körpergewicht (vorher am Ruhetag 1,8).
+ * Gilt ab heute, auch wenn der Tag schon eingefroren ist; vergangene Tage behalten ihren Faktor.
+ */
+export function raiseProteinGoal(db: AppDb, today: DateKey = todayKey(), now: number = Date.now()): void {
+  if (getLocal(db, 'proteinPerKg') === '2') return;
+  const protein = { mode: 'perKg', value: 2 } as const;
+  db.transaction((tx) => {
+    for (const p of listProfiles(tx)) updateProfile(tx, p.id, { ...p, spec: { ...p.spec, protein } }, now);
+    const rows = tx
+      .select()
+      .from(dayPlans)
+      .where(and(gte(dayPlans.date, today), isNull(dayPlans.deletedAt)))
+      .all();
+    for (const { date, snapshot } of rows) {
+      if (snapshot) upsertDayPlan(tx, date, { snapshot: { ...snapshot, spec: { ...snapshot.spec, protein } } }, now);
+    }
+    setLocal(tx, 'proteinPerKg', '2');
+  });
 }
