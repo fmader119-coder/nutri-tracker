@@ -31,6 +31,11 @@ const STEPS = [
   'Dasselbe mit Typ „Protein“, „Fett gesamt“ und „Kohlenhydrate“ wiederholen. Mehr als den Typ musst du nicht ändern.',
 ];
 
+const dayCount = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
+/** Die letzten fünf, neueste zuerst */
+const recent = (dates: string[]) =>
+  dates.toReversed().slice(0, 5).map(formatShortDate).join(', ') + (dates.length > 5 ? ' …' : '');
+
 export default function NutritionImportScreen() {
   const theme = useTheme();
   const rows = useLiveQuery(() => historyQuery(db).all(), [nutritionHistory]);
@@ -39,7 +44,7 @@ export default function NutritionImportScreen() {
   const [msg, setMsg] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
 
-  const { days, error } = parseNutritionText(text, nutrient);
+  const { days, skipped, missing, error } = parseNutritionText(text, nutrient);
   const unit = statUnit(nutrient);
   const count = (n: StatNutrient) => rows.filter((r) => r[n] != null).length;
   // Noch die Werte vom letzten Mal in der Zwischenablage?
@@ -114,6 +119,12 @@ export default function NutritionImportScreen() {
               </ThemedText>
             ) : text.trim() ? (
               <Banner>{error ?? 'Keine Werte erkannt. Jede Zeile braucht ein Datum und einen Wert.'}</Banner>
+            ) : null}
+            {skipped.length ? <Banner>{`${dayCount(skipped.length)} nicht lesbar: ${recent(skipped)}`}</Banner> : null}
+            {missing.length ? (
+              <ThemedText type="footnote" themeColor="textSecondary">
+                {`Für ${dayCount(missing.length)} dazwischen steht nichts im kopierten Text: ${recent(missing)}`}
+              </ThemedText>
             ) : null}
             {copyOf ? (
               <Banner>{`Das sind dieselben Werte wie bei ${STAT_NUTRIENT_LABEL[copyOf]}. Hast du im Kurzbefehl den Typ geändert?`}</Banner>

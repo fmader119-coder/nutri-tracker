@@ -7,8 +7,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { NavButton } from '@/components/ui/nav-button';
-import { Banner, Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
+import { Banner, Button, Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { Colors, MaxContentWidth, Spacing, type ThemeName } from '@/constants/theme';
+import { deleteDiary } from '@/data/reset';
 import { setSetting } from '@/data/settings';
 import { db } from '@/db/client';
 import { ISO_WEEKDAYS, todayKey, WEEKDAY_SHORT_DE } from '@/domain/dates';
@@ -137,10 +138,45 @@ export default function SettingsScreen() {
                 <ThemedText style={[styles.chevron, { color: theme.textSecondary }]}>›</ThemedText>
               </Pressable>
             </Section>
+
+            <DeleteData />
           </ScrollView>
         </SafeAreaView>
       </ScreenTransition>
     </ThemedView>
+  );
+}
+
+/** Zweistufig, weil es kein Zurück gibt */
+function DeleteData() {
+  const [step, setStep] = useState<'idle' | 'confirm' | 'done'>('idle');
+  return (
+    <Section
+      title="Daten"
+      footer="Löscht nur, was du bei den Mahlzeiten eingetragen hast. Gewicht, Trainings, Phasen, Produkte und Einstellungen bleiben.">
+      {step === 'confirm' ? (
+        <>
+          <Banner>
+            Alle Lebensmittel und Schnelleinträge an allen Tagen werden gelöscht. Das lässt sich nicht rückgängig
+            machen.
+          </Banner>
+          <Button
+            title="Endgültig löschen"
+            variant="danger"
+            onPress={() => {
+              deleteDiary(db);
+              setStep('done');
+            }}
+          />
+          <Button title="Abbrechen" variant="secondary" onPress={() => setStep('idle')} />
+        </>
+      ) : (
+        <>
+          {step === 'done' ? <Banner tone="info">Alle Tagebucheinträge sind gelöscht.</Banner> : null}
+          <Button title="Alle Tagebucheinträge löschen" variant="danger" onPress={() => setStep('confirm')} />
+        </>
+      )}
+    </Section>
   );
 }
 

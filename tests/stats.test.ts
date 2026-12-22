@@ -9,6 +9,7 @@ import { seedDefaults } from '@/data/seed';
 import { getSetting, setSetting } from '@/data/settings';
 import { loadStatDays } from '@/data/stats';
 import { logTraining } from '@/data/training-log';
+import { deleteDiary } from '@/data/reset';
 import { clearHistory, importHistory } from '@/data/nutrition-history';
 import { parseNutritionText } from '@/domain/nutrition-import';
 import { deleteWeight, latestWeight, setWeight, weightsQuery } from '@/data/weights';
@@ -123,6 +124,30 @@ describe('Alte Werte aus Apple Health', () => {
     expect(parseNutritionText(text, n).days).toEqual([{ date: '2026-12-17', value }]);
   });
 
+  it.each([
+    // Punkt mit genau drei Nachkommastellen: früher als Tausender gelesen und der Tag verworfen
+    ['480.123 kcal|810.5 kcal|2.345 kcal', [480.1, 810.5, 2.3]],
+    ['480.123 kcal|2480 kcal', [480.1, 2480]],
+    ['480.123 kcal|610.456 kcal', [480.1, 610.5]],
+    ['2.480 kcal|980 kcal|2.112 kcal', [2480, 980, 2112]],
+    ['2\u00a0480,5 kcal|980,25 kcal', [2480.5, 980.3]],
+    ['2’480 kcal|2 112 kcal', [2480, 2112]],
+    ['2,480.5 kcal|980.25 kcal', [2480.5, 980.3]],
+  ])('erkennt das Zahlenformat aus dem ganzen Text: %s', (values, expected) => {
+    const text = values.split('|').map((v, i) => `${14 + i}. Dez. 2026 um 00:00;${v}`);
+    const result = parseNutritionText(text.join('\n'), 'energy');
+    expect(result.days.map((d) => d.value)).toEqual(expected);
+    expect(result.skipped).toEqual([]);
+  });
+
+  it('nennt unlesbare und fehlende Tage, statt sie still wegzulassen', () => {
+    const text = '2026-12-14;2000 kcal\n2026-12-15;\n2026-12-16;99999 kcal\n2026-12-18;2100 kcal';
+    expect(parseNutritionText(text, 'energy')).toMatchObject({
+      skipped: ['2026-12-15', '2026-12-16'],
+      missing: ['2026-12-17'],
+    });
+  });
+
   it('lässt leere Tage weg und erkennt falsche Einheiten', () => {
     expect(parseNutritionText('2026-12-17;0 kcal', 'energy').days).toEqual([]);
     expect(parseNutritionText('2026-12-17;72,4 kg', 'protein').error).toMatch(/kg/);
@@ -147,4 +172,15 @@ describe('Alte Werte aus Apple Health', () => {
     clearHistory(db);
     expect(loadStatDays(db, D, next).size).toBe(1);
   });
+});
+
+it('löscht nur die Tagebucheinträge', () => {
+  eat(D, 'lunch', 800);
+  logTraining(db, { date: D, sport: 'climbing', minutes: 60, rpe: 6 });
+  importHistory(db, 'energy', [{ date: '2026-12-02', value: 2000 }]);
+  deleteDiary(db);
+  expect(db.select().from(schema.diaryEntries).all()).toEqual([]);
+  expect([...loadStatDays(db, '2026-01-01', '2026-12-31').keys()]).toEqual(['2026-12-02']);
+  expect(db.select().from(schema.trainings).all()).toHaveLength(1);
+  expect(latestWeight(db, D)).toBe(80);
 });
