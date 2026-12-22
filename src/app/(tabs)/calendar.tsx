@@ -8,7 +8,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Banner, Button, Card, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { Glow } from '@/components/ui/surface';
 import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { formatDayLabel, formatShortDate, isoWeekday, todayKey, type DateKey } from '@/domain/dates';
 import { describeWarning } from '@/domain/goals';
@@ -51,7 +50,6 @@ export default function CalendarScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content}>

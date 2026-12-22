@@ -32,8 +32,7 @@ export const Colors = {
     track: 'rgba(118,118,128,0.16)',
     cardBorder: 'rgba(60,80,120,0.07)',
     heroFrom: '#FFFFFF',
-    heroTo: '#EAF5F6',
-    glow: '#BFE3E4',
+    heroTo: '#EDF1F8',
     accentLight: '#2BB8A8',
     /** Trainingsphasen (geprüft auf Unterscheidbarkeit bei Farbsehschwäche) */
     phaseBlue: '#3E63DD',
@@ -67,8 +66,6 @@ export const Colors = {
     /** Verlauf der großen Übersichtskarte (oben links → unten rechts) */
     heroFrom: '#466596',
     heroTo: '#344565',
-    /** Lichtschein hinter dem Seitenkopf */
-    glow: '#4F83A8',
     /** helles Ende des Ring-Verlaufs */
     accentLight: '#8BEBD9',
     phaseBlue: '#5694EE',
@@ -98,9 +95,8 @@ export const Colors = {
     fat: '#B078EB',
     track: 'rgba(150,165,195,0.18)',
     cardBorder: 'rgba(180,195,225,0.07)',
-    heroFrom: '#28323F',
+    heroFrom: '#2A2F3C',
     heroTo: '#1B2029',
-    glow: '#1E4A4C',
     accentLight: '#8CF0D6',
     phaseBlue: '#5694EE',
     phaseAmber: '#C98A1E',

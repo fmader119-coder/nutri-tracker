@@ -10,7 +10,6 @@ import { BarChart, type BarDatum } from '@/components/ui/charts';
 import { Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Select } from '@/components/ui/select';
-import { Glow } from '@/components/ui/surface';
 import { Fonts, MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { loadStatDays } from '@/data/stats';
 import { db } from '@/db/client';
@@ -119,7 +118,6 @@ export default function StatsScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content}>

@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
+import { ClearTop } from '@/components/clear-top';
 import { ThemedText } from '@/components/themed-text';
 import { loadBasics, loadPopular } from '@/data/food-db';
 import { seedDefaults } from '@/data/seed';
@@ -74,31 +75,36 @@ export default function RootLayout() {
           <ActivityIndicator />
         </View>
       ) : (
-        <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="day-profile"
-            options={{ presentation: 'formSheet', title: 'Tagesprofil', sheetAllowedDetents: [0.7, 1] }}
-          />
-          <Stack.Screen name="meal/[meal]" options={{ title: 'Mahlzeit' }} />
-          <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Lebensmittel hinzufügen' }} />
-          <Stack.Screen name="scan" options={{ presentation: 'modal', title: 'Barcode scannen' }} />
-          <Stack.Screen name="photo-food" options={{ presentation: 'modal', title: 'Essen vom Foto' }} />
-          <Stack.Screen name="add-more" options={{ presentation: 'modal', title: 'Mehr' }} />
-          <Stack.Screen name="collection" options={{ presentation: 'modal', title: 'Anlegen' }} />
-          <Stack.Screen name="food/[id]" options={{ presentation: 'modal', title: 'Lebensmittel' }} />
-          <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
-          <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />
-          <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
-          <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
-          <Stack.Screen name="log-training" options={{ presentation: 'modal', title: 'Training loggen' }} />
-          <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
-          <Stack.Screen name="nutrition-import" options={{ presentation: 'modal', title: 'Alte Werte importieren' }} />
-          <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
-          <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
-          <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
-          <Stack.Screen name="sport/[sport]" options={{ title: 'Sportart' }} />
-        </Stack>
+        <ClearTop>
+          <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="day-profile"
+              options={{ presentation: 'formSheet', title: 'Tagesprofil', sheetAllowedDetents: [0.7, 1] }}
+            />
+            <Stack.Screen name="meal/[meal]" options={{ title: 'Mahlzeit' }} />
+            <Stack.Screen name="add-entry" options={{ presentation: 'modal', title: 'Lebensmittel hinzufügen' }} />
+            <Stack.Screen name="scan" options={{ presentation: 'modal', title: 'Barcode scannen' }} />
+            <Stack.Screen name="photo-food" options={{ presentation: 'modal', title: 'Essen vom Foto' }} />
+            <Stack.Screen name="add-more" options={{ presentation: 'modal', title: 'Mehr' }} />
+            <Stack.Screen name="collection" options={{ presentation: 'modal', title: 'Anlegen' }} />
+            <Stack.Screen name="food/[id]" options={{ presentation: 'modal', title: 'Lebensmittel' }} />
+            <Stack.Screen name="food-new" options={{ presentation: 'modal', title: 'Neues Produkt' }} />
+            <Stack.Screen name="quick-entry" options={{ presentation: 'modal', title: 'Selbst eintragen' }} />
+            <Stack.Screen name="profile/[id]" options={{ title: 'Profil' }} />
+            <Stack.Screen name="phase/[id]" options={{ title: 'Trainingsphase' }} />
+            <Stack.Screen name="log-training" options={{ presentation: 'modal', title: 'Training loggen' }} />
+            <Stack.Screen name="weight-import" options={{ presentation: 'modal', title: 'Gewicht importieren' }} />
+            <Stack.Screen
+              name="nutrition-import"
+              options={{ presentation: 'modal', title: 'Alte Werte importieren' }}
+            />
+            <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
+            <Stack.Screen name="ai-settings" options={{ title: 'KI' }} />
+            <Stack.Screen name="training/[id]" options={{ title: 'Training' }} />
+            <Stack.Screen name="sport/[sport]" options={{ title: 'Sportart' }} />
+          </Stack>
+        </ClearTop>
       )}
     </ThemeProvider>
   );

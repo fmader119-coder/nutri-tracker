@@ -1,30 +1,11 @@
 import { useId, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const useSvgId = (name: string) => `${name}${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-
-/** Weicher Lichtschein hinter dem Seitenkopf; gibt der Fläche Tiefe, ohne den Inhalt zu stören. */
-export function Glow() {
-  const theme = useTheme();
-  const id = useSvgId('glow');
-  return (
-    <View pointerEvents="none" style={styles.glow}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <RadialGradient id={id} cx="22%" cy="0%" rx="95%" ry="100%">
-            <Stop offset="0" stopColor={theme.glow} stopOpacity={0.55} />
-            <Stop offset="1" stopColor={theme.glow} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
 
 /** Große Übersichtskarte mit Farbverlauf (Tag bzw. Mahlzeit). */
 export function HeroCard({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
@@ -49,7 +30,6 @@ export function HeroCard({ children, style }: PropsWithChildren<{ style?: StyleP
 }
 
 const styles = StyleSheet.create({
-  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 380 },
   hero: {
     borderRadius: 28,
     borderWidth: 1,

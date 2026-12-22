@@ -18,7 +18,6 @@ import {
   Separator,
 } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { Glow } from '@/components/ui/surface';
 import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { deleteWeight, setWeight, weightsQuery } from '@/data/weights';
 import { db } from '@/db/client';
@@ -66,7 +65,6 @@ export default function WeightScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

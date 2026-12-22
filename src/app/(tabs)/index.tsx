@@ -9,7 +9,6 @@ import { ThemedView } from '@/components/themed-view';
 import { NavButton } from '@/components/ui/nav-button';
 import { Card } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { Glow } from '@/components/ui/surface';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { addDays, daysBetween, formatDayLabel, formatLongDate, formatShortDate, todayKey } from '@/domain/dates';
 import { MEAL_LABEL_DE } from '@/domain/diary';
@@ -44,7 +43,6 @@ export default function DiaryScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Glow />
       <ScreenTransition kind="tab">
         <SafeAreaView style={styles.flex} edges={['top']}>
           {/* Füllt genau den Bildschirm; scrollt nur, wenn es wirklich nicht passt (z. B. sehr große Schrift) */}
