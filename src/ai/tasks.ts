@@ -184,7 +184,8 @@ export async function estimateFoodPhoto(ask: Ask, image: LabelImage, hint: strin
     system:
       'Du schätzt für ein Ernährungstagebuch Mengen und Nährwerte von Essen auf Fotos. Zerlege ein Gericht in seine ' +
       'wichtigsten Bestandteile (Beilage, Fleisch, Sauce …); ein einzelnes Produkt bleibt ein Eintrag. Schätze die ' +
-      'Menge anhand von Teller, Besteck, Hand oder Packung. Denke an unsichtbares Fett (Öl, Butter, Dressing) und ' +
+      'Menge anhand von Teller, Besteck, Hand oder Packung. Liegt das Essen auf einer Küchenwaage, lies die Anzeige ab ' +
+      '(auch gedreht) und nimm diesen Wert als Gewicht, sofern er zum Essen passt. Denke an unsichtbares Fett (Öl, Butter, Dressing) und ' +
       'nimm es in die Nährwerte auf. Alle Nährwerte pro 100 g im zubereiteten Zustand, nicht für die ganze Menge. ' +
       'Steht auf einer Packung etwas Lesbares, nutze es. Angaben im Hinweis gehen vor dem Augenschein.',
     prompt: `Was ist auf dem Foto zu essen und zu trinken, und wie viel?${hint.trim() ? `\nHinweis: ${hint.trim().slice(0, 300)}` : ''}`,

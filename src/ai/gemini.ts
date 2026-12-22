@@ -12,7 +12,7 @@ import * as z from 'zod/v4';
 import { AiError, type Ask } from './tasks';
 
 /** Rückfall, falls die Modellliste nicht abrufbar ist. */
-export const GEMINI_FALLBACK_MODEL = 'gemini-2.5-flash';
+export const GEMINI_FALLBACK_MODEL = 'gemini-flash-latest';
 
 const client = (apiKey: string) => new GoogleGenAI({ apiKey });
 
@@ -36,8 +36,8 @@ export class GeminiBusy extends AiError {
   }
 }
 
-/** Ausweichmodelle im Gratis-Kontingent, falls das gewählte gerade überlastet ist. */
-export const GEMINI_BACKUP_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
+/** Nur falls die Modellliste nicht abrufbar ist: Ausweichmodelle (Google schaltet feste Namen irgendwann ab). */
+export const GEMINI_BACKUP_MODELS = [GEMINI_FALLBACK_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 
 export function toAiError(e: unknown): unknown {
   if (e instanceof AiError) return e;
@@ -148,17 +148,31 @@ async function geminiCall<T extends z.ZodType>(
   }
 }
 
-/** Sortiert Modellnamen: neueste stabile „gemini-X.Y-flash“ zuerst, dann Vorschau-Versionen. */
+/** Sortiert Modellnamen: neueste stabile „gemini-X.Y-flash“ zuerst („-lite“ nach dem großen), dann Vorschau-Versionen. */
 export function rankFlashModels(names: string[]): string[] {
   const parsed = names
     .map((n) => n.replace(/^models\//, ''))
     .map((id) => {
-      const m = /^gemini-(\d+(?:\.\d+)?)-flash(-preview(?:-[\w-]+)?)?$/.exec(id);
-      return m ? { id, version: Number(m[1]), preview: !!m[2] } : null;
+      const m = /^gemini-(\d+(?:\.\d+)?)-flash(-lite)?(-preview(?:-[\w-]+)?)?$/.exec(id);
+      return m ? { id, version: Number(m[1]), lite: !!m[2], preview: !!m[3] } : null;
     })
-    .filter((x): x is { id: string; version: number; preview: boolean } => x !== null);
-  parsed.sort((a, b) => Number(a.preview) - Number(b.preview) || b.version - a.version);
+    .filter((x): x is { id: string; version: number; lite: boolean; preview: boolean } => x !== null);
+  parsed.sort(
+    (a, b) => Number(a.preview) - Number(b.preview) || b.version - a.version || Number(a.lite) - Number(b.lite),
+  );
   return [...new Set(parsed.map((p) => p.id))];
+}
+
+/** Flash-Modelle, die Google für diesen Schlüssel gerade anbietet, bestes zuerst. */
+async function listFlashModels(apiKey: string): Promise<string[]> {
+  const names: string[] = [];
+  const pager = await client(apiKey).models.list({
+    config: { pageSize: 200, abortSignal: AbortSignal.timeout(10_000) },
+  });
+  for await (const m of pager) {
+    if (m.name && (!m.supportedActions || m.supportedActions.includes('generateContent'))) names.push(m.name);
+  }
+  return rankFlashModels(names);
 }
 
 /**
@@ -169,19 +183,14 @@ export async function detectGeminiModel(apiKey: string): Promise<string> {
   const ai = client(apiKey);
   let candidates: string[] = [];
   try {
-    const names: string[] = [];
-    const pager = await ai.models.list({ config: { pageSize: 200 } });
-    for await (const m of pager) {
-      if (m.name && (!m.supportedActions || m.supportedActions.includes('generateContent'))) names.push(m.name);
-    }
-    candidates = rankFlashModels(names);
+    candidates = await listFlashModels(apiKey);
   } catch (e) {
     throw toAiError(e);
   }
   if (!candidates.includes(GEMINI_FALLBACK_MODEL)) candidates.push(GEMINI_FALLBACK_MODEL);
 
   let lastError: unknown = null;
-  for (const model of candidates.slice(0, 5)) {
+  for (const model of candidates.slice(0, 8)) {
     try {
       await ai.models.generateContent({
         model,
@@ -201,18 +210,20 @@ export async function detectGeminiModel(apiKey: string): Promise<string> {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Wie geminiAsk, aber robust gegen Überlastung: bei 5xx kurz warten und nochmal,
- * danach (und bei aufgebrauchtem Kontingent oder abgeschaltetem Modell) auf ein
- * Ausweichmodell wechseln. Ist das gewählte Modell abgeschaltet, meldet `onModelGone`
+ * Wie geminiAsk, aber robust gegen Überlastung: bei 5xx kurz warten und nochmal, danach (und bei
+ * aufgebrauchtem Kontingent oder abgeschaltetem Modell) auf ein Ausweichmodell wechseln. Welche es
+ * gibt, sagt die Modellliste von Google. Ist das gewählte Modell abgeschaltet, meldet `onModelGone`
  * das Ersatzmodell, damit es gespeichert wird.
  */
 export function geminiAskResilient(apiKey: string, model: string, onModelGone?: (replacement: string) => void): Ask {
-  const models = [...new Set([model, ...GEMINI_BACKUP_MODELS])];
   return async (opts) => {
-    let last: unknown = null;
+    let busy: GeminiBusy | null = null;
     let gone = false;
     const deadline = Date.now() + GEMINI_TOTAL_TIMEOUT_MS;
-    for (const m of models) {
+
+    const queue = [model];
+    for (let i = 0; i < queue.length; i++) {
+      const m = queue[i];
       for (let attempt = 0; attempt < 2; attempt++) {
         const left = deadline - Date.now();
         if (left < 5_000) {
@@ -225,8 +236,9 @@ export function geminiAskResilient(apiKey: string, model: string, onModelGone?: 
           if (gone) onModelGone?.(m);
           return out;
         } catch (e) {
-          last = e;
-          if (m === model && e instanceof GeminiModelGone) gone = true;
+          if (e instanceof GeminiBusy) busy ??= e;
+          else if (!(e instanceof GeminiModelGone)) throw e;
+          else if (i === 0) gone = true;
           if (e instanceof GeminiBusy && e.status >= 500 && attempt === 0 && Date.now() + 1500 < deadline) {
             await sleep(1500);
             continue;
@@ -234,8 +246,12 @@ export function geminiAskResilient(apiKey: string, model: string, onModelGone?: 
           break;
         }
       }
-      if (!(last instanceof GeminiBusy || last instanceof GeminiModelGone)) throw last;
+      if (i === 0) {
+        const listed = await listFlashModels(apiKey).catch((): string[] => []);
+        queue.push(...(listed.length ? listed : GEMINI_BACKUP_MODELS).filter((b) => b !== model));
+      }
     }
-    throw last;
+    // „Überlastet“ sagt mehr als „abgeschaltet“: später nochmal lohnt sich
+    throw busy ?? new AiError('Google bietet für deinen Schlüssel gerade kein passendes Gemini-Modell an.');
   };
 }

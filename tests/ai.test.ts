@@ -15,7 +15,7 @@ describe('rankFlashModels', () => {
         'models/gemini-2.5-flash-lite',
         'models/text-embedding-004',
       ]),
-    ).toEqual(['gemini-3-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-preview-11-2026']);
+    ).toEqual(['gemini-3-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-preview-11-2026']);
   });
 });
 
@@ -87,7 +87,38 @@ describe('geminiAskResilient', () => {
     await vi.runAllTimersAsync();
     await expect(p).resolves.toEqual({ kcal: 1 });
     expect(urls.filter((u) => u.includes('gemini-3-flash'))).toHaveLength(2);
-    expect(urls.at(-1)).toContain('gemini-2.5-flash');
+    expect(urls.at(-1)).toContain('gemini-flash-latest');
+  });
+
+  const gone = () => json({ error: { code: 404, message: 'no longer available', status: 'NOT_FOUND' } }, 404);
+  const google = (names: string[], answer: (url: string) => Response) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes(':generateContent')
+          ? answer(String(url))
+          : json({
+              models: names.map((n) => ({ name: `models/${n}`, supportedGenerationMethods: ['generateContent'] })),
+            }),
+      ),
+    );
+
+  it('findet nach einer Abschaltung über die Modellliste ein neues Modell und merkt es', async () => {
+    google(['gemini-2.5-flash', 'gemini-9-flash', 'gemini-9.1-flash'], (u) =>
+      u.includes('gemini-9-flash') ? ok.clone() : gone(),
+    );
+    const replaced = vi.fn();
+    await expect(geminiAskResilient('k', 'gemini-2.5-flash', replaced)(opts)).resolves.toEqual({ kcal: 1 });
+    expect(replaced).toHaveBeenCalledWith('gemini-9-flash');
+  });
+
+  it('meldet ein aufgebrauchtes Kontingent, auch wenn die Ausweichmodelle abgeschaltet sind', async () => {
+    google(['gemini-9-flash', 'gemini-2.5-flash'], (u) =>
+      u.includes('gemini-9-flash')
+        ? json({ error: { code: 429, message: 'quota', status: 'RESOURCE_EXHAUSTED' } }, 429)
+        : gone(),
+    );
+    await expect(geminiAskResilient('k', 'gemini-9-flash')(opts)).rejects.toThrow(/Gratis-Kontingent/);
   });
 
   it('gibt Schlüsselfehler sofort weiter', async () => {
