@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AmountRuler } from '@/components/ui/amount-ruler';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import {
   Banner,
@@ -153,6 +154,13 @@ export default function FoodScreen() {
               value={amountText ?? amountDefault}
               onChangeText={setAmountText}
               unit={isBase ? u : `× (${formatNumber(grams / (amount || 1))} ${u})`}
+              accessibilityLabel="Menge"
+            />
+            <AmountRuler
+              key={isBase ? 'base' : 'serving'}
+              scale={isBase ? 'base' : 'serving'}
+              value={amount}
+              onChange={(v) => setAmountText(formatInput(v))}
             />
           </Section>
 

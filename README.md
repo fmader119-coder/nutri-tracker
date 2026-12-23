@@ -36,6 +36,9 @@ Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch
   tippen nimmt es zurück.
 - **Kamera** (`src/app/photo-food.tsx`): Foto vom Essen, die KI schätzt Bestandteile, Mengen, kcal und Makros. Alles ist
   vor dem Eintragen änderbar; das Foto wird nicht gespeichert.
+- **Menge:** mit dem Finger über die Skala wischen (`src/components/ui/amount-ruler.tsx`) oder eintippen.
+- **Kopieren:** in der Mahlzeit über „Auswählen“ einzelne Lebensmittel an einen anderen Tag oder in eine andere
+  Mahlzeit übernehmen.
 - **Rezepte** sind eigene Lebensmittel mit Zutaten (`foods.recipe`), **gespeicherte Mahlzeiten** Listen von
   Lebensmitteln (`meal_templates`). Beide entstehen im selben Editor (`src/app/collection.tsx`, Entwurf in `sync_state`).
 - **Mitgelieferte Datenbank** (`public/fooddb`, funktioniert offline): 7.149 Grundnahrungsmittel und Gerichte aus dem

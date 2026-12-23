@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { estimateFoodPhoto, useAi, type LabelImage, type PhotoFood } from '@/ai';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AmountRuler } from '@/components/ui/amount-ruler';
 import {
   Banner,
   Button,
@@ -92,6 +93,8 @@ export default function PhotoFoodScreen() {
     }
   };
   const update = (foods: Result['foods']) => done && setResult({ ...done, foods });
+  const setAmount = (index: number, amount: string) =>
+    done && update(done.foods.map((f, i) => (i === index ? { ...f, amount } : f)));
 
   const items = (done?.foods ?? []).map(toFoodItem);
   const total = sumItems(items);
@@ -169,7 +172,7 @@ export default function PhotoFoodScreen() {
                         width={104}
                         value={f.amount}
                         accessibilityLabel={`Menge ${f.food.name}`}
-                        onChangeText={(amount) => update(done.foods.map((x, j) => (j === i ? { ...x, amount } : x)))}
+                        onChangeText={(amount) => setAmount(i, amount)}
                         unit={f.food.baseUnit}
                       />
                       <Pressable
@@ -184,6 +187,7 @@ export default function PhotoFoodScreen() {
                         <ThemedText style={[styles.removeLabel, { color: theme.textSecondary }]}>✕</ThemedText>
                       </Pressable>
                     </View>
+                    <AmountRuler value={parseNumber(f.amount)} onChange={(v) => setAmount(i, String(v))} />
                   </View>
                 );
               })}
