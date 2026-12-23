@@ -75,7 +75,7 @@ export default function TrainingDetailScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ title: `${info.emoji} ${t.title || info.label}` }} />
+      <Stack.Screen options={{ title: t.title || info.label }} />
       <ScreenTransition kind="push">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <ThemedText type="footnote" themeColor="textSecondary" style={styles.when}>
@@ -173,7 +173,7 @@ export default function TrainingDetailScreen() {
                   {SPORTS.map((s) => (
                     <Chip
                       key={s}
-                      label={`${SPORT_INFO[s].emoji} ${SPORT_INFO[s].label}`}
+                      label={SPORT_INFO[s].label}
                       selected={t.sport === s}
                       onPress={() => updateTraining(db, t.id, { sport: s })}
                     />

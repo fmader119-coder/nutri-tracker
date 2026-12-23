@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -7,7 +8,7 @@ import { DayHero, MealSummary, type Density } from '@/components/meal-overview';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { NavButton } from '@/components/ui/nav-button';
-import { Card } from '@/components/ui/primitives';
+import { Card, Separator } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { addDays, daysBetween, formatDayLabel, formatLongDate, formatShortDate, todayKey } from '@/domain/dates';
@@ -19,11 +20,16 @@ import { useTheme } from '@/hooks/use-theme';
 /** Höhe der schwebenden Tab-Leiste im Web (siehe app-tabs.web.tsx) */
 const WEB_TAB_BAR = 62;
 /** Nötige Höhe mit vier Mahlzeiten und je weiterer Mahlzeit; sonst wird enger gepackt, damit nichts scrollt. */
-const NEEDED = { roomy: [660, 97], compact: [512, 80] } as const;
+const NEEDED = { roomy: [672, 88], compact: [508, 66], tight: [430, 54] } as const;
+/** Kleinste Breite des Tagesbogens; was an Höhe übrig ist, macht ihn größer. */
+const ARC = { roomy: 288, compact: 224, tight: 160 } as const;
+const ARC_MAX = 300;
 
-function densityFor(height: number, meals: number): Density {
-  const fits = (d: keyof typeof NEEDED) => height >= NEEDED[d][0] + (meals - 4) * NEEDED[d][1];
-  return fits('roomy') ? 'roomy' : fits('compact') ? 'compact' : 'tight';
+function layoutFor(height: number, meals: number): { density: Density; arcWidth: number } {
+  const spare = (d: Density) => height - NEEDED[d][0] - (meals - 4) * NEEDED[d][1];
+  const density = spare('roomy') >= 0 ? 'roomy' : spare('compact') >= 0 ? 'compact' : 'tight';
+  // Der Bogen ist halb so hoch wie breit; so bleibt auch für die Mahlzeiten etwas übrig
+  return { density, arcWidth: Math.min(ARC_MAX, ARC[density] + Math.max(0, spare(density))) };
 }
 
 export default function DiaryScreen() {
@@ -37,7 +43,7 @@ export default function DiaryScreen() {
   const warning = day.targets.warnings[0];
   /** Geplantes, das noch geloggt werden muss */
   const open = date <= todayKey() && sessions.done.some((t) => !t);
-  const density = densityFor(height - insets.top - bottom - (warning ? 40 : 0), meals.length);
+  const { density, arcWidth } = layoutFor(height - insets.top - bottom - (warning ? 40 : 0), meals.length);
   const compact = density !== 'roomy';
   const tight = density === 'tight';
 
@@ -82,7 +88,7 @@ export default function DiaryScreen() {
               <NavButton label="‹" onPress={() => selectDate(addDays(date, -1))} a11y="Vorheriger Tag" />
               <NavButton label="›" onPress={() => selectDate(addDays(date, 1))} a11y="Nächster Tag" />
               <NavButton
-                icon={<GearIcon color={theme.accentText} />}
+                icon={<GearIcon color={theme.text} />}
                 onPress={() => router.push('/settings')}
                 a11y="Einstellungen"
               />
@@ -103,31 +109,39 @@ export default function DiaryScreen() {
               </Pressable>
             ) : null}
 
-            <DayHero progress={summary} trainingKcal={trainingKcal} trainingOpen={open} density={density} />
+            <DayHero
+              meals={meals}
+              summary={summary}
+              trainingKcal={trainingKcal}
+              trainingOpen={open}
+              arcWidth={arcWidth}
+            />
 
             {/* Mahlzeiten: nur Grundwerte; Produkte und Hinzufügen gibt es in der Mahlzeit selbst */}
-            {meals.map((meal) => (
-              <Pressable
-                key={meal}
-                accessibilityRole="button"
-                accessibilityLabel={`${MEAL_LABEL_DE[meal]} öffnen`}
-                onPress={() => router.push({ pathname: '/meal/[meal]', params: { meal, date } })}
-                style={({ pressed }) => [styles.meal, { opacity: pressed ? 0.7 : 1 }]}>
-                <Card
-                  style={[
-                    styles.mealCard,
-                    compact ? styles.mealCardCompact : null,
-                    tight ? styles.mealCardTight : null,
-                  ]}>
-                  <MealSummary
-                    meal={meal}
-                    progress={summary.byMeal[meal]}
-                    count={entries.filter((e) => e.meal === meal).length}
-                    density={density}
-                  />
-                </Card>
-              </Pressable>
-            ))}
+            <Card style={styles.meals}>
+              {meals.map((meal, i) => (
+                <Fragment key={meal}>
+                  {i > 0 ? <Separator inset={tight ? 66 : compact ? 76 : 86} /> : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${MEAL_LABEL_DE[meal]} öffnen`}
+                    onPress={() => router.push({ pathname: '/meal/[meal]', params: { meal, date } })}
+                    style={({ pressed }) => [
+                      styles.meal,
+                      compact ? styles.mealCompact : null,
+                      tight ? styles.mealTight : null,
+                      { backgroundColor: pressed ? theme.fill : 'transparent' },
+                    ]}>
+                    <MealSummary
+                      meal={meal}
+                      progress={summary.byMeal[meal]}
+                      count={entries.filter((e) => e.meal === meal).length}
+                      density={density}
+                    />
+                  </Pressable>
+                </Fragment>
+              ))}
+            </Card>
           </ScrollView>
         </SafeAreaView>
       </ScreenTransition>
@@ -175,8 +189,8 @@ const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   warning: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
   // Restliche Höhe gleichmäßig auf die Mahlzeiten verteilen
-  meal: { flexGrow: 1, flexShrink: 0, maxHeight: 112 },
-  mealCard: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14 },
-  mealCardCompact: { paddingVertical: 6 },
-  mealCardTight: { paddingVertical: 3 },
+  meals: { flexGrow: 1, padding: 0, gap: 0, overflow: 'hidden', maxHeight: 520 },
+  meal: { flexGrow: 1, flexShrink: 0, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14 },
+  mealCompact: { paddingVertical: 6 },
+  mealTight: { paddingVertical: 3, paddingHorizontal: 10 },
 });

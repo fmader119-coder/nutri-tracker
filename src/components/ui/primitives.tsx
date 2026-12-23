@@ -25,8 +25,8 @@ export function Section({
   return (
     <View style={styles.section}>
       {title ? (
-        <ThemedText type="footnote" themeColor="textSecondary" style={styles.sectionTitle}>
-          {title.toLocaleUpperCase('de-DE')}
+        <ThemedText type="headline" accessibilityRole="header" style={styles.sectionTitle}>
+          {title}
         </ThemedText>
       ) : null}
       <Card style={style}>{children}</Card>
@@ -97,6 +97,7 @@ export function Button({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
+      hitSlop={compact ? 4 : undefined}
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 6px 20px rgba(10,16,32,0.10)',
   },
   section: { gap: 6 },
-  sectionTitle: { paddingHorizontal: Spacing.three, letterSpacing: 0.3 },
+  sectionTitle: { paddingHorizontal: Spacing.three, paddingBottom: 2 },
   sectionFooter: { paddingHorizontal: Spacing.three },
   separator: { height: StyleSheet.hairlineWidth },
   track: { width: '100%', borderRadius: 999, overflow: 'hidden' },
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   buttonCompact: { minHeight: 36, paddingHorizontal: Spacing.three },
   chip: { minHeight: 36, minWidth: 44, borderWidth: 2, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 999 },
   segmented: { flexDirection: 'row', borderRadius: 12, padding: 3 },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 9, paddingHorizontal: 4 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 9, paddingHorizontal: 4 },
   segmentActive: { boxShadow: '0 1px 4px rgba(0,0,0,0.12)' },
   fieldLabel: { paddingHorizontal: 4 },
   inputRow: {

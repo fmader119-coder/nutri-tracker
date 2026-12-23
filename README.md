@@ -22,12 +22,13 @@ Cloud-Sync optional.
 ## Design
 
 Die Oberfläche folgt Apples Human Interface Guidelines (Skill `apple-design` unter `.claude/skills/`):
-dunkel in Schieferblau (im Hellmodus hellgrau), Karten mit feiner Kante, ein offener Bogen für die Kalorien und eine
-schwebende Tab-Leiste mit Glas-Effekt. Die Startseite passt ohne Scrollen auf einen Bildschirm (auf kleinen Geräten in
+drei Designs (Hell, Schiefer, Nacht), Türkis nur für Fortschritt und Hauptaktionen, gezeichnete Symbole und eine
+schwebende Tab-Leiste mit Glas-Effekt. Kern der Startseite ist der Tagesbogen (`src/components/ui/day-arc.tsx`): Jede
+Mahlzeit ist ein Stück davon, so lang wie ihr Anteil am Tagesziel, und füllt sich mit dem, was eingetragen ist. Die Startseite passt ohne Scrollen auf einen Bildschirm (auf kleinen Geräten in
 flacher Darstellung) und zeigt je Mahlzeit nur kcal und Makros gegen das Mahlzeiten-Ziel
 (25 / 35 / 30 / 10 % des Tagesziels, `MEAL_SHARE` in `src/domain/diary.ts`); Produkte und Hinzufügen stehen in der
 Mahlzeit selbst (`src/app/meal/[meal].tsx`). Der vorherige Stand liegt im Branch `design-v1`; zurück geht es mit
-`git checkout design-v1 -- src scripts app.json`.
+`git checkout design-v1 -- src scripts app.json`. Der Stand vor dem Tagesbogen ist Commit `260dc34`.
 
 ## Essen hinzufügen
 

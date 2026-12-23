@@ -260,7 +260,7 @@ function DayEditor({ sessions, onChange }: { sessions: PlannedSession[]; onChang
             {SPORTS.map((sport) => (
               <Chip
                 key={sport}
-                label={`${SPORT_INFO[sport].emoji} ${SPORT_INFO[sport].label}`}
+                label={SPORT_INFO[sport].label}
                 selected={s.sport === sport}
                 onPress={() => update(i, { sport })}
               />

@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type PropsWithChildren } from 'react';
+import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +21,6 @@ export function Ring({
 }: PropsWithChildren<{ ratio: number; size: number; stroke: number; sweep?: number; label: string }>) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion();
-  const gradientId = `ring${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const shown = Math.min(1, Math.max(0, ratio));
@@ -58,17 +57,11 @@ export function Ring({
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100) }}>
       <Svg width={size} height={size}>
-        <Defs>
-          <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={over ? theme.danger : theme.accent} />
-            <Stop offset="1" stopColor={over ? theme.danger : theme.accentLight} />
-          </LinearGradient>
-        </Defs>
         <Circle {...arc} stroke={theme.track} strokeDasharray={`${length * sweep} ${length}`} />
         {shown > 0 ? (
           <AnimatedCircle
             {...arc}
-            stroke={`url(#${gradientId})`}
+            stroke={over ? theme.danger : theme.accent}
             strokeDasharray={`${length} ${length}`}
             strokeDashoffset={value.interpolate({ inputRange: [0, 1], outputRange: [length, length * (1 - sweep)] })}
           />

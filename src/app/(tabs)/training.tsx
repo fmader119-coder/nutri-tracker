@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DayTrainingCard } from '@/components/day-training-card';
+import { SportBadge } from '@/components/ui/sport-icon';
 import { ScreenTransition } from '@/components/ui/screen-transition';
 import { Banner, Button, formatNumber, Section, Separator } from '@/components/ui/primitives';
 import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
@@ -72,9 +73,7 @@ export default function TrainingScreen() {
                           styles.row,
                           { backgroundColor: pressed ? theme.fill : 'transparent' },
                         ]}>
-                        <View style={[styles.badge, { backgroundColor: theme.accentSoft }]}>
-                          <ThemedText style={styles.emoji}>{SPORT_INFO[sport].emoji}</ThemedText>
-                        </View>
+                        <SportBadge sport={sport} />
                         <View style={styles.flex}>
                           <ThemedText type="headline">{SPORT_INFO[sport].label}</ThemedText>
                           <ThemedText type="footnote" themeColor="textSecondary" style={styles.tabular}>
@@ -107,9 +106,7 @@ export default function TrainingScreen() {
                     accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/training/[id]', params: { id: t.id } })}
                     style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.fill : 'transparent' }]}>
-                    <View style={[styles.badge, { backgroundColor: theme.fill }]}>
-                      <ThemedText style={styles.emoji}>{SPORT_INFO[t.sport].emoji}</ThemedText>
-                    </View>
+                    <SportBadge sport={t.sport} />
                     <View style={styles.flex}>
                       <ThemedText type="headline" numberOfLines={1}>
                         {t.title || SPORT_INFO[t.sport].label}
@@ -170,7 +167,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 60,
   },
-  badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 22, lineHeight: 28 },
   chevron: { fontSize: 24, lineHeight: 28, fontWeight: 500 },
 });

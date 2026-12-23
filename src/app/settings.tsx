@@ -225,7 +225,7 @@ function DesignPreview({ name }: { name: ThemeName }) {
   const c = Colors[name];
   return (
     <View style={[styles.mini, { backgroundColor: c.background }]}>
-      <View style={[styles.miniHero, { backgroundColor: c.heroFrom }]}>
+      <View style={styles.miniHero}>
         <View style={[styles.miniRing, { borderColor: c.accent }]} />
       </View>
       {(['carbs', 'protein', 'fat'] as const).map((m) => (

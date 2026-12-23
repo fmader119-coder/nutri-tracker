@@ -69,7 +69,7 @@ export default function SportScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ title: `${info.emoji} ${info.label}` }} />
+      <Stack.Screen options={{ title: info.label }} />
       <ScreenTransition kind="push">
         <ScrollView contentContainerStyle={styles.content}>
           <Section>

@@ -90,7 +90,7 @@ export function BarChart({
                   key={d.key}
                   d={barPath(x, plotH - h, barW, h)}
                   fill={theme.chart}
-                  opacity={shown === i ? 1 : 0.55}
+                  opacity={active == null || shown === i ? 1 : 0.45}
                 />
               );
             })}

@@ -109,7 +109,7 @@ export default function LogTrainingScreen() {
               {SPORTS.map((s) => (
                 <Chip
                   key={s}
-                  label={`${SPORT_INFO[s].emoji} ${SPORT_INFO[s].label}`}
+                  label={SPORT_INFO[s].label}
                   selected={sport === s}
                   onPress={() => setSport(s)}
                 />

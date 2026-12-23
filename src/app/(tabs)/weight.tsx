@@ -18,7 +18,7 @@ import {
   Separator,
 } from '@/components/ui/primitives';
 import { ScreenTransition } from '@/components/ui/screen-transition';
-import { MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
+import { Fonts, MaxContentWidth, Spacing, TabBarClearance } from '@/constants/theme';
 import { deleteWeight, setWeight, weightsQuery } from '@/data/weights';
 import { db } from '@/db/client';
 import { useLiveQuery } from '@/db/live';
@@ -97,17 +97,24 @@ export default function WeightScreen() {
             </Section>
 
             <Section title="Verlauf">
-              <Segmented options={RANGES} value={range} onChange={setRange} />
               {last ? (
                 <View style={styles.facts}>
-                  <Fact label={`Zuletzt, ${formatShortDate(last.date)}`} value={kg(last.weightKg)} />
-                  <Fact label="Ø letzte 7 Tage" value={week.length ? kg(mean(week)) : '–'} />
-                  <Fact
-                    label="Veränderung"
-                    value={values.length > 1 ? signed(values[values.length - 1] - values[0]) : '–'}
-                  />
+                  <View style={styles.flex}>
+                    <ThemedText style={styles.big}>{kg(last.weightKg)}</ThemedText>
+                    <ThemedText type="footnote" themeColor="textSecondary">
+                      {last.date === today ? 'Heute gewogen' : `Zuletzt gewogen: ${formatDayLabel(last.date)}`}
+                    </ThemedText>
+                  </View>
+                  <View>
+                    <Fact
+                      label={RANGES.find((r) => r.value === range)!.label}
+                      value={values.length > 1 ? signed(values[values.length - 1] - values[0]) : '–'}
+                    />
+                    <Fact label="Ø 7 Tage" value={week.length ? kg(mean(week)) : '–'} />
+                  </View>
                 </View>
               ) : null}
+              <Segmented options={RANGES} value={range} onChange={setRange} />
               {shown.length > 1 ? (
                 <LineChart
                   dots
@@ -222,12 +229,12 @@ function WeightForm({ date, saved, hint }: { date: DateKey; saved?: number; hint
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.flex}>
-      <ThemedText type="headline" style={styles.tabular}>
-        {value}
-      </ThemedText>
-      <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
+    <View style={styles.fact}>
+      <ThemedText type="footnote" themeColor="textSecondary">
         {label}
+      </ThemedText>
+      <ThemedText type="smallBold" style={[styles.tabular, styles.factValue]}>
+        {value}
       </ThemedText>
     </View>
   );
@@ -247,7 +254,10 @@ const styles = StyleSheet.create({
   },
   title: { paddingHorizontal: 4, marginBottom: -Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  facts: { flexDirection: 'row', gap: Spacing.two, paddingVertical: Spacing.one },
+  facts: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.one },
+  big: { fontFamily: Fonts.rounded, fontSize: 40, lineHeight: 46, fontWeight: 700, letterSpacing: -0.5 },
+  fact: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 6 },
+  factValue: { minWidth: 62, textAlign: 'right' },
   list: { paddingVertical: 4, paddingHorizontal: 0, gap: 0, overflow: 'hidden' },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: Spacing.three },
   value: { minWidth: 76, textAlign: 'right' },

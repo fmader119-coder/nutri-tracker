@@ -125,15 +125,17 @@ export default function StatsScreen() {
               Statistik
             </ThemedText>
 
-            <Section>
+            <View style={styles.filters}>
               <View style={styles.selects}>
                 <Select
+                  hideLabel
                   label="Nährwert"
                   value={nutrient}
                   onChange={setNutrient}
                   options={STAT_NUTRIENTS.map((n) => ({ value: n, label: STAT_NUTRIENT_LABEL[n] }))}
                 />
                 <Select<StatScope>
+                  hideLabel
                   label="Bereich"
                   value={scope}
                   onChange={setScope}
@@ -144,7 +146,7 @@ export default function StatsScreen() {
                 />
               </View>
               <View style={styles.selects}>
-                <Select label="Zeitraum" value={period} onChange={setPeriod} options={PERIODS} />
+                <Select hideLabel label="Zeitraum" value={period} onChange={setPeriod} options={PERIODS} />
               </View>
               {period === 'custom' ? (
                 <>
@@ -163,7 +165,7 @@ export default function StatsScreen() {
                   {picking ? <MonthCalendar key={picking} value={custom[picking]} onChange={pick} /> : null}
                 </>
               ) : null}
-            </Section>
+            </View>
 
             <Section
               title={`${STAT_NUTRIENT_LABEL[nutrient]} · ${scope === 'day' ? 'Ganzer Tag' : MEAL_LABEL_DE[scope]}`}
@@ -332,10 +334,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: { paddingHorizontal: 4, marginBottom: -Spacing.two },
+  filters: { gap: 8 },
   selects: { flexDirection: 'row', gap: 10 },
   dates: { flexDirection: 'row', gap: Spacing.two, paddingTop: Spacing.one },
   facts: { flexDirection: 'row', paddingBottom: Spacing.one },
-  big: { fontFamily: Fonts.rounded, fontSize: 28, lineHeight: 34, fontWeight: 700 },
+  big: { fontFamily: Fonts.rounded, fontSize: 34, lineHeight: 40, fontWeight: 700, letterSpacing: -0.5 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendBar: { width: 10, height: 10, borderRadius: 3 },
   legendLine: { width: 14, height: 2, marginLeft: 10, opacity: 0.75 },

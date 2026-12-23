@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useAnalysis } from '@/ai/analysis';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chip, formatNumber, Section, Separator } from '@/components/ui/primitives';
+import { SportBadge } from '@/components/ui/sport-icon';
 import { Spacing } from '@/constants/theme';
 import { clearDayTraining, resetDay, setDayTraining } from '@/data/day-plans';
 import { db } from '@/db/client';
@@ -30,7 +31,7 @@ export const KCAL_SOURCE_LABEL = { watch: 'laut Uhr', rpe: 'aus Dauer + RPE', ai
 function PlannedRow({ s, onLog }: { s: EstimatedSession; onLog?: () => void }) {
   return (
     <View style={styles.session}>
-      <ThemedText style={styles.emoji}>{SPORT_INFO[s.sport].emoji}</ThemedText>
+      <SportBadge sport={s.sport} />
       <View style={styles.flex}>
         <ThemedText type="headline">{SPORT_INFO[s.sport].label}</ThemedText>
         <ThemedText type="footnote" themeColor="textSecondary">
@@ -54,7 +55,7 @@ function LoggedRow({ t }: { t: TrainingRow }) {
       accessibilityLabel={`${SPORT_INFO[t.sport].label}, geloggt, plus ${t.kcalNet ?? 0} kcal. Details`}
       onPress={() => router.push({ pathname: '/training/[id]', params: { id: t.id } })}
       style={({ pressed }) => [styles.session, { opacity: pressed ? 0.6 : 1 }]}>
-      <ThemedText style={styles.emoji}>{SPORT_INFO[t.sport].emoji}</ThemedText>
+      <SportBadge sport={t.sport} />
       <View style={styles.flex}>
         <ThemedText type="headline">
           {SPORT_INFO[t.sport].label} <ThemedText style={{ color: theme.accentText }}>✓</ThemedText>
@@ -180,7 +181,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  emoji: { fontSize: 24, lineHeight: 30, width: 32, textAlign: 'center' },
   kcal: { alignItems: 'flex-end' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },

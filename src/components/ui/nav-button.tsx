@@ -29,7 +29,7 @@ export function NavButton({
         styles.button,
         { backgroundColor: theme.fill, opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
       ]}>
-      {icon ?? <ThemedText style={[styles.label, { color: theme.accentText }]}>{label}</ThemedText>}
+      {icon ?? <ThemedText style={[styles.label, { color: theme.text }]}>{label}</ThemedText>}
     </Pressable>
   );
 }

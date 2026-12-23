@@ -1,12 +1,12 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { formatNumber, ProgressBar } from '@/components/ui/primitives';
+import { DayArc } from '@/components/ui/day-arc';
+import { MealIcon } from '@/components/ui/meal-icon';
+import { Card, formatNumber, ProgressBar } from '@/components/ui/primitives';
 import { Ring } from '@/components/ui/ring';
-import { HeroCard } from '@/components/ui/surface';
 import { Fonts, Spacing } from '@/constants/theme';
-import { MEAL_LABEL_DE, type Meal, type MealProgress, type Progress } from '@/domain/diary';
+import { MEAL_LABEL_DE, type DaySummary, type Meal, type MealProgress, type Progress } from '@/domain/diary';
 import { useTheme } from '@/hooks/use-theme';
 
 export const MACROS = [
@@ -18,17 +18,20 @@ export const MACROS = [
 /** Wie dicht die Startseite gepackt wird, damit alles ohne Scrollen Platz hat. */
 export type Density = 'roomy' | 'compact' | 'tight';
 
+/** Auf sehr schmalen Bildschirmen ist neben den Makros kein Platz für lange Namen und Zielwerte. */
+const useNarrow = () => useWindowDimensions().width < 350;
+
 /** „ / 150 g“; ohne Ziel (z. B. fehlendes Körpergewicht) nur „ g“ */
 const ofTarget = (p: Progress) => (p.target > 0 ? ` / ${round(p.target)} g` : ' g');
 const round = (n: number) => formatNumber(Math.round(n));
 
-/** Übersicht mit Bogen (kcal) und den drei Makros – für den ganzen Tag und für eine Mahlzeit. */
+/** Übersicht einer Mahlzeit: Bogen (kcal) und die drei Makros. */
 export function EnergyHero({ progress }: { progress: MealProgress }) {
   const { energy } = progress;
   const rest = Math.round(energy.target - energy.consumed);
   const over = rest < 0;
   return (
-    <HeroCard>
+    <Card style={styles.hero}>
       <View style={styles.heroRow}>
         <Ring
           ratio={energy.ratio}
@@ -52,62 +55,71 @@ export function EnergyHero({ progress }: { progress: MealProgress }) {
         <Fact label="Ziel" value={`${round(energy.target)} kcal`} />
         <Fact label="Erreicht" value={`${round(energy.ratio * 100)} %`} />
       </View>
-    </HeroCard>
+    </Card>
   );
 }
 
-/** Tagesübersicht der Startseite: gleiche Werte wie EnergyHero, aber flach genug für einen Bildschirm. */
+/** Tagesübersicht der Startseite: Tagesbogen, darunter die drei Makros. Steht frei auf dem Grund, ohne Karte. */
 export function DayHero({
-  progress,
+  meals,
+  summary,
   trainingKcal,
   trainingOpen,
-  density,
+  arcWidth,
 }: {
-  progress: MealProgress;
+  meals: readonly Meal[];
+  summary: DaySummary;
   trainingKcal: number;
   trainingOpen: boolean;
-  density: Density;
+  arcWidth: number;
 }) {
-  const compact = density !== 'roomy';
-  const tight = density === 'tight';
-  const { energy } = progress;
+  const { energy } = summary;
   const rest = Math.round(energy.target - energy.consumed);
   const over = rest < 0;
+  const small = arcWidth < 220;
+  const narrow = useNarrow();
   return (
-    <HeroCard style={[styles.dayHero, tight ? styles.dayHeroTight : null]}>
-      <View style={styles.heroRow}>
-        <Ring
-          ratio={energy.ratio}
-          size={tight ? 96 : compact ? 108 : 132}
-          stroke={compact ? 10 : 12}
-          sweep={0.75}
-          label={`${round(energy.consumed)} von ${round(energy.target)} Kilokalorien gegessen`}>
-          <ThemedText style={[styles.big, compact ? styles.bigCompact : null]}>{round(Math.abs(rest))}</ThemedText>
-          <ThemedText type="footnote" themeColor={over ? 'danger' : 'textSecondary'}>
-            {over ? 'kcal zu viel' : 'kcal übrig'}
-          </ThemedText>
-        </Ring>
-        <View style={[styles.heroMacros, compact ? styles.heroMacrosCompact : null]}>
-          {MACROS.map((m) => (
-            <MacroLine key={m.key} label={m.short} color={m.key} p={progress[m.key]} />
-          ))}
-        </View>
-      </View>
-      <ThemedText type="footnote" themeColor="textSecondary" style={[styles.tabular, styles.center]} numberOfLines={1}>
+    <View style={[styles.dayHero, small ? styles.dayHeroTight : null]}>
+      <DayArc
+        meals={meals}
+        byMeal={summary.byMeal}
+        width={arcWidth}
+        stroke={small ? 10 : 14}
+        label={`${round(energy.consumed)} von ${round(energy.target)} Kilokalorien gegessen`}>
+        <ThemedText
+          style={[styles.dayBig, arcWidth < 265 ? styles.dayBigCompact : null, small ? styles.dayBigTight : null]}>
+          {round(Math.abs(rest))}
+        </ThemedText>
+        <ThemedText type={small ? 'footnote' : 'small'} themeColor={over ? 'danger' : 'textSecondary'}>
+          {over ? 'kcal zu viel' : 'kcal übrig'}
+        </ThemedText>
+      </DayArc>
+      <ThemedText type="footnote" themeColor="textSecondary" style={styles.tabular} numberOfLines={1}>
         <ThemedText type="footnote" style={styles.strong}>
           {round(energy.consumed)}
         </ThemedText>
-        {' von '}
-        <ThemedText type="footnote" style={styles.strong}>
-          {round(energy.target)} kcal
-        </ThemedText>
+        {` von ${round(energy.target)} kcal`}
         {trainingKcal > 0
           ? ` · inkl. ${round(trainingKcal)} fürs Training`
           : trainingOpen
             ? ' · Training noch offen'
             : ''}
       </ThemedText>
-    </HeroCard>
+      <View style={styles.dayMacros}>
+        {MACROS.map((m) => (
+          <View key={m.key} style={styles.dayMacro}>
+            <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
+              {narrow ? m.short : m.label}
+            </ThemedText>
+            <ThemedText type="footnote" themeColor="textSecondary" style={styles.tabular} numberOfLines={1}>
+              <ThemedText type="smallBold">{round(summary[m.key].consumed)}</ThemedText>
+              {ofTarget(summary[m.key])}
+            </ThemedText>
+            <ProgressBar ratio={summary[m.key].ratio} color={m.key} height={5} />
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -158,6 +170,7 @@ export function MealSummary({
   const compact = density !== 'roomy';
   const tight = density === 'tight';
   const theme = useTheme();
+  const narrow = useNarrow();
   const { energy } = progress;
   return (
     <View style={styles.meal}>
@@ -178,71 +191,33 @@ export function MealSummary({
             {` / ${round(energy.target)} kcal`}
           </ThemedText>
         </View>
-        <View style={styles.mealMacros}>
-          {MACROS.map((m) => (
-            <View key={m.key} style={styles.mealMacro}>
-              <View style={styles.miniBar}>
-                <ProgressBar ratio={progress[m.key].ratio} color={m.key} height={5} />
-              </View>
-              <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
-                {compact ? `${m.letter} ` : ''}
-                <ThemedText style={styles.tinyStrong}>{round(progress[m.key].consumed)}</ThemedText>
-                {ofTarget(progress[m.key])}
-              </ThemedText>
-              {compact ? null : (
+        {count ? (
+          <View style={styles.mealMacros}>
+            {MACROS.map((m) => (
+              <View key={m.key} style={styles.mealMacro}>
+                <View style={styles.miniBar}>
+                  <ProgressBar ratio={progress[m.key].ratio} color={m.key} height={5} />
+                </View>
                 <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {m.short}
+                  {compact ? `${m.letter} ` : ''}
+                  <ThemedText style={styles.tinyStrong}>{round(progress[m.key].consumed)}</ThemedText>
+                  {narrow ? ' g' : ofTarget(progress[m.key])}
                 </ThemedText>
-              )}
-            </View>
-          ))}
-        </View>
+                {compact ? null : (
+                  <ThemedText style={[styles.tiny, { color: theme.textSecondary }]} numberOfLines={1}>
+                    {m.short}
+                  </ThemedText>
+                )}
+              </View>
+            ))}
+          </View>
+        ) : (
+          <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
+            Noch nichts eingetragen
+          </ThemedText>
+        )}
       </View>
     </View>
-  );
-}
-
-/** Tageszeit als Strichsymbol: Sonnenaufgang, Mittagssonne, Mond, Apfel, Keks. */
-function MealIcon({ meal, color }: { meal: Meal; color: string }) {
-  const line = {
-    stroke: color,
-    strokeWidth: 1.8,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    fill: 'none',
-  } as const;
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" aria-hidden>
-      {meal === 'breakfast' ? (
-        <>
-          <Path {...line} d="M7.5 16a4.5 4.5 0 0 1 9 0" />
-          <Path {...line} d="M3 16h1.5M19.5 16H21M12 6.5V8M5.6 9.6l1.1 1.1M18.4 9.6l-1.1 1.1M5 19.5h14" />
-        </>
-      ) : meal === 'lunch' ? (
-        <>
-          <Circle {...line} cx={12} cy={12} r={4} />
-          <Path
-            {...line}
-            d="M12 3.5V5M12 19v1.5M3.5 12H5M19 12h1.5M6 6l1.1 1.1M16.9 16.9 18 18M18 6l-1.1 1.1M7.1 16.9 6 18"
-          />
-        </>
-      ) : meal === 'dinner' ? (
-        <Path {...line} d="M19 14.2A7.6 7.6 0 0 1 9.8 5a7.6 7.6 0 1 0 9.2 9.2z" />
-      ) : meal === 'snack2' ? (
-        <>
-          <Path {...line} d="M12.5 4a8 8 0 1 0 7.5 8.5 3.2 3.2 0 0 1-3.7-3.2A3.3 3.3 0 0 1 12.5 4z" />
-          <Path {...line} strokeWidth={2.4} d="M9 10.5h.01M9.5 15.5h.01M14.5 14.5h.01" />
-        </>
-      ) : (
-        <>
-          <Path
-            {...line}
-            d="M12 8.5c-1.6-1.3-5.8-1.4-6.4 2.6-.6 4.1 2.2 8.9 4.6 8.9.8 0 1.1-.4 1.8-.4s1 .4 1.8.4c2.4 0 5.2-4.8 4.6-8.9-.6-4-4.8-3.9-6.4-2.6z"
-          />
-          <Path {...line} d="M12 8.5c0-2 1-3.7 2.8-4.5" />
-        </>
-      )}
-    </Svg>
   );
 }
 
@@ -252,12 +227,15 @@ const styles = StyleSheet.create({
   strong: { fontWeight: 700 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   big: { fontFamily: Fonts.rounded, fontSize: 38, lineHeight: 42, fontWeight: 700, letterSpacing: -0.5 },
-  bigCompact: { fontSize: 30, lineHeight: 33 },
-  dayHero: { paddingVertical: 12, paddingHorizontal: 16, gap: 4 },
-  dayHeroTight: { paddingVertical: 8, gap: 2 },
-  center: { textAlign: 'center' },
+  hero: { padding: 20, gap: Spacing.three },
+  dayHero: { alignItems: 'center', gap: 6 },
+  dayHeroTight: { gap: 3 },
+  dayBig: { fontFamily: Fonts.rounded, fontSize: 52, lineHeight: 54, fontWeight: 700, letterSpacing: -1 },
+  dayBigCompact: { fontSize: 42, lineHeight: 44 },
+  dayBigTight: { fontSize: 30, lineHeight: 32 },
+  dayMacros: { flexDirection: 'row', gap: 14, alignSelf: 'stretch', paddingHorizontal: 4 },
+  dayMacro: { flex: 1, minWidth: 0, gap: 2 },
   heroMacros: { flex: 1, minWidth: 0, gap: 14 },
-  heroMacrosCompact: { gap: 8 },
   macroLine: { gap: 6 },
   macroText: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6 },
   heroFoot: { flexDirection: 'row' },
